@@ -1,6 +1,6 @@
 /* Pantallas de gestión del panel (comercios, promociones, usuarios, visitantes): encabezado, filtros, tabla,
    paginado, ficha y diálogos. Una sola hoja para que todas se vean iguales. */
-.main { display: grid; gap: 18px; padding-top: 24px; padding-bottom: 48px; }
+.main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; padding-top: 24px; padding-bottom: 48px; }
 
 .cabecera { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px; }
 .cabecera h1 { font-size: clamp(26px, 3vw, 34px); }
@@ -14,11 +14,12 @@
 .contador { font-size: 13px; color: var(--muted); }
 
 /* Tabla */
-.tablaCaja { overflow-x: auto; border: 1px solid var(--line); border-radius: 16px; background: var(--white); }
+.tablaCaja { position: relative; overflow-x: auto; border: 1px solid var(--line); border-radius: 16px; background: var(--white); }
 .tabla { width: 100%; border-collapse: collapse; font-size: 14px; }
 .tabla th, .tabla td { padding: 12px 14px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
 .tabla th { font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); white-space: nowrap; background: var(--paper); }
 .tabla tbody tr:last-child td { border-bottom: 0; }
+.tabla th:first-child, .tabla td:first-child { min-width: 170px; } /* en el celular la tabla se desliza: que el nombre no quede de a una palabra por renglón */
 .tabla tbody tr:hover { background: #fafcf9; }
 .tabla .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .nombre { display: grid; gap: 2px; }
@@ -39,7 +40,7 @@
 .aviso { background: #fff0dd; color: #ae5313; }
 
 /* Ficha */
-.ficha { display: grid; gap: 18px; }
+.ficha { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; } /* minmax: una tabla adentro no ensancha la página */
 .fichaCabecera { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
 .fichaCabecera > div:nth-child(2) { flex: 1 1 260px; display: grid; gap: 6px; }
 .fichaCabecera h1 { font-size: clamp(24px, 3vw, 32px); }

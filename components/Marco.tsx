@@ -4,7 +4,7 @@
 // Sin sesión vuelve al login; una sección que el rol no tiene vuelve al inicio. Es comodidad de UI:
 // la protección real es que la API rechace cada pedido sin sesión o sin permiso.
 
-import { createContext, use, useEffect, useState } from 'react';
+import { createContext, use, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import Brand from '@/components/Brand';
@@ -52,6 +52,12 @@ export default function Marco({ children }: { children: React.ReactNode }) {
     if (sesion && !permitida) router.replace('/panel/');
   }, [sesion, permitida, router]);
 
+  // Celular: el menú es una franja que se desliza; que se vea la sección actual, no siempre "Inicio".
+  const menuRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    menuRef.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+  }, [ruta, sesion]);
+
   if (!sesion || !permitida) return null;
   const menu = SECCIONES.filter((x) => x.roles.includes(sesion.rol));
 
@@ -67,7 +73,7 @@ export default function Marco({ children }: { children: React.ReactNode }) {
       {sesion.comercioEstado && sesion.comercioEstado !== 'AUTORIZADO' && <AvisoComercio sesion={sesion} />}
       <div className={s.cuerpo}>
         {menu.length > 1 && (
-          <nav className={s.menu} aria-label="Secciones del panel">
+          <nav ref={menuRef} className={s.menu} aria-label="Secciones del panel">
             {menu.map((x) => (
               <Link key={x.ruta} href={x.ruta} aria-current={x === seccion ? 'page' : undefined}>{x.nombrePara?.[sesion.rol] ?? x.nombre}</Link>
             ))}

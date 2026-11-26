@@ -13,6 +13,17 @@ Registro de sesiones de trabajo. Lo más nuevo arriba. Formato: fecha, qué se h
   es del rol de quien ingresó, el Marco lo manda al inicio, como siempre.
 - Publicado (commit + push) todo lo pendiente desde el 24/11: Reportes, Actividad, Canjes, historia de ejemplo, aviso de
   comercio suspendido, Mi comercio y Mi cuenta. Producción sigue con todas las etapas simuladas.
+- Pulido en celular (375 px, todas las pantallas de Ente, encargado, empleada y superadmin, medido con un script que
+  busca lo que se sale del ancho):
+  - Ficha del comercio y "Mi comercio" medían 542 px: la tabla de adentro ensanchaba la columna de la grilla →
+    `grid-template-columns: minmax(0, 1fr)` en `.main` y `.ficha`.
+  - Usuarios: el "Acciones" oculto (`.sr-only`, absoluto) se escapaba de la tabla con scroll → `.tablaCaja` relativa.
+  - Tablas: la primera columna tiene 170 px como mínimo (el nombre ya no queda de a una palabra por renglón).
+  - Menú: la franja se desliza sola hasta la sección actual (antes, en Actividad o Usuarios, no se veía cuál era).
+  - Estados vacíos: todos cubiertos, distinguen "todavía no hay" de "no hay con esos filtros". Sin cambios.
+- Recorrido completo en el mismo navegador (presentación en `localhost:3200`): ingreso de prueba en el turista →
+  encuesta → guardar → QR → Lucía lo canjea escribiendo el código → "Usado" en Mis cupones. Probado `?volver=` con la
+  sesión borrada en una ficha (vuelve a `/promociones/?id=2`) y con `//ejemplo.com` (va al inicio).
 
 ## 2026-11-25 — Mi comercio, Mi cuenta y prueba en el navegador
 
