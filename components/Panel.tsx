@@ -5,6 +5,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import Barras from '@/components/Barras';
 import GraficoDiario from '@/components/GraficoDiario';
 import { useSesion } from '@/components/Marco';
 import { api, ErrorApi, type ResumenApi } from '@/lib/api';
@@ -45,7 +46,7 @@ export default function Panel() {
         <img src={asset('/wayki-promo/mascota/wayki-busto.png')} alt="" width={546} height={456} className={s.wayki} />
       </section>
 
-      {CANJEAN.includes(sesion.rol) && <Link href="/canjear/" className={`btn accent ${s.canjear}`}>Canjear un cupón</Link>}
+      {CANJEAN.includes(sesion.rol) && (!sesion.comercioEstado || sesion.comercioEstado === 'AUTORIZADO') && <Link href="/canjear/" className={`btn accent ${s.canjear}`}>Canjear un cupón</Link>}
 
       {error && <p className="form-error" role="alert">{error}</p>}
       {datos?.rol === 'empleado' && <CanjesDeHoy datos={datos} />}
@@ -68,13 +69,13 @@ function CanjesDeHoy({ datos }: { datos: Extract<ResumenApi, { rol: 'empleado' }
           ))}
         </ul>
       ) : <p className="muted">Todavía no canjeaste cupones hoy.</p>}
+      <Link href="/canjes/" className={`${s.verTodo} ${s.alPie}`}>Ver todos mis canjes</Link>
     </section>
   );
 }
 
 function Resumen({ datos, dias, setDias, esEnte }: { datos: Resumen; dias: number; setDias: (n: number) => void; esEnte: boolean }) {
   const t = datos.totales;
-  const maxCategoria = Math.max(1, ...datos.categorias.map((c) => c.cantidad));
   return (
     <>
       <div className={s.cabecera}>
@@ -102,17 +103,7 @@ function Resumen({ datos, dias, setDias, esEnte }: { datos: Resumen; dias: numbe
       <div className={s.dos}>
         <section className="panel" aria-labelledby="cat-titulo">
           <h3 id="cat-titulo" className={s.titulito}>Cupones guardados por categoría</h3>
-          {datos.categorias.length ? (
-            <ul className={s.barras}>
-              {datos.categorias.map((c) => (
-                <li key={c.etiqueta}>
-                  <span>{c.etiqueta}</span>
-                  <span className={s.barra}><i style={{ width: `${(c.cantidad / maxCategoria) * 100}%` }} /></span>
-                  <strong>{numero(c.cantidad)}</strong>
-                </li>
-              ))}
-            </ul>
-          ) : <p className="muted">Sin cupones en este período.</p>}
+          <Barras items={datos.categorias} total={t.emitidos} vacio="Sin cupones en este período." />
         </section>
 
         <section className="panel" aria-labelledby="top-titulo">
@@ -129,7 +120,10 @@ function Resumen({ datos, dias, setDias, esEnte }: { datos: Resumen; dias: numbe
       </div>
 
       <section className="panel" aria-labelledby="act-titulo">
-        <h3 id="act-titulo" className={s.titulito}>Últimos movimientos</h3>
+        <div className={s.seccionCabecera}>
+          <h3 id="act-titulo" className={s.titulito}>Últimos movimientos</h3>
+          <Link href="/actividad/" className={s.verTodo}>Ver toda la actividad</Link>
+        </div>
         {datos.actividad.length ? (
           <ul className={s.filas}>
             {datos.actividad.map((a) => (

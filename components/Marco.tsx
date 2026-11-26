@@ -9,7 +9,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import Brand from '@/components/Brand';
 import { ROLES, SECCIONES } from '@/lib/roles';
-import { getSesion, salir, validarSesion, type SesionStaff } from '@/lib/sesion';
+import { getSesion, irAlLogin, salir, validarSesion, type SesionStaff } from '@/lib/sesion';
 import s from './Marco.module.css';
 
 const SesionCtx = createContext<SesionStaff | null>(null);
@@ -18,6 +18,21 @@ export const useSesion = () => use(SesionCtx)!;
 
 const sinBarra = (r: string) => r.replace(/\/+$/, '');
 
+const NO_AUTORIZADO: Record<string, string> = { SUSPENDIDO: 'está suspendido', PENDIENTE: 'todavía no está autorizado', RECHAZADO: 'no fue autorizado' };
+
+/** Comercio suspendido (o sin autorizar): se avisa en todas las pantallas, con el motivo que cargó el Ente. */
+function AvisoComercio({ sesion }: { sesion: SesionStaff }) {
+  return (
+    <div className={s.aviso}>
+      <p>
+        <strong>{sesion.prestador ?? 'Tu comercio'} {NO_AUTORIZADO[sesion.comercioEstado!] ?? 'no está autorizado'}.</strong>
+        {sesion.comercioMotivo && <> Motivo: {sesion.comercioMotivo}.</>}
+      </p>
+      <p>Mientras tanto no se pueden canjear cupones y sus promociones no aparecen en la app. Para resolverlo, comunicate con el Ente Tucumán Turismo.</p>
+    </div>
+  );
+}
+
 export default function Marco({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const ruta = sinBarra(usePathname());
@@ -25,10 +40,10 @@ export default function Marco({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const guardada = getSesion();
-    if (!guardada) return router.replace('/');
+    if (!guardada) return irAlLogin(router);
     setSesion(guardada);
     // GET /panel/sesion: si lo bloquearon o le cambiaron el rol, se ve al abrir.
-    validarSesion().then((confirmada) => (confirmada ? setSesion(confirmada) : router.replace('/')));
+    validarSesion().then((confirmada) => (confirmada ? setSesion(confirmada) : irAlLogin(router)));
   }, [router]);
 
   const seccion = SECCIONES.find((x) => sinBarra(x.ruta) === ruta);
@@ -49,6 +64,7 @@ export default function Marco({ children }: { children: React.ReactNode }) {
           <button type="button" className="btn ghost" onClick={() => { salir(); router.replace('/'); }}>Salir</button>
         </div>
       </header>
+      {sesion.comercioEstado && sesion.comercioEstado !== 'AUTORIZADO' && <AvisoComercio sesion={sesion} />}
       <div className={s.cuerpo}>
         {menu.length > 1 && (
           <nav className={s.menu} aria-label="Secciones del panel">

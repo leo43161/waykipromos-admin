@@ -87,6 +87,17 @@ chequear('usuario repetido: 409', codigo(await P('POST', '/panel/usuarios', { us
 chequear('el Ente no crea usuarios del Ente', codigo(await P('POST', '/panel/usuarios', { usuario: 'otra.ente', nombre: 'Otra Ente', rol: 'admin_ente' }, carla)) === 'ROL_NO_AUTORIZADO');
 chequear('nadie se administra a sí mismo', codigo(await P('PATCH', '/panel/usuarios/3/estado', { estado: 'BAJA' }, martin)) === 'NO_ENCONTRADO');
 
+// ---- 6b. Mi comercio y Mi cuenta ----
+const miComercio = (await P('PUT', '/panel/comercios/10', { nombre: 'Otro nombre', telefono_contacto: '381 555-1234' }, martin)).cuerpo.data;
+chequear('Mi comercio: el encargado cambia el teléfono pero no el nombre', miComercio.telefono_contacto === '381 555-1234' && miComercio.nombre === 'Patio del Jardín');
+chequear('Mi comercio: el de otro comercio no lo ve', codigo(await P('GET', '/panel/comercios/11', undefined, martin)) === 'NO_ENCONTRADO');
+chequear('Mi cuenta: contraseña actual incorrecta', codigo(await P('PUT', '/panel/password', { actual: 'mal', nueva: 'una-clave-nueva' }, sofia)) === 'PASSWORD_ACTUAL_INCORRECTA');
+chequear('Mi cuenta: la nueva corta no va', codigo(await P('PUT', '/panel/password', { actual: panel.CLAVE_DE_PRUEBA, nueva: 'corta' }, sofia)) === 'VALIDACION_FALLIDA');
+await P('PUT', '/panel/password', { actual: panel.CLAVE_DE_PRUEBA, nueva: 'una-clave-nueva' }, sofia);
+chequear('Mi cuenta: entra con la nueva y no con la vieja',
+  (await P('POST', '/auth/login', { usuario: 'sofia.valle', password: 'una-clave-nueva' })).http === 200
+  && codigo(await P('POST', '/auth/login', { usuario: 'sofia.valle', password: panel.CLAVE_DE_PRUEBA })) === 'CREDENCIALES_INVALIDAS');
+
 // ---- 7. Ente: visitantes, reportes, CSV, resumen ----
 const visitantes = (await P('GET', '/panel/visitantes?limite=100', undefined, carla)).cuerpo.data;
 const mara = visitantes.find((x) => x.nombre === 'Mara López');
@@ -101,10 +112,41 @@ const resumen = (await P('GET', '/panel/resumen', undefined, lucia)).cuerpo.data
 chequear('resumen del empleado con sus canjes de hoy', resumen.rol === 'empleado' && resumen.canjes_hoy >= 1);
 const actividad = (await P('GET', '/panel/actividad', undefined, martin)).cuerpo.data;
 chequear('actividad del encargado: solo su comercio', actividad.length > 0 && actividad.every((a) => a.comercio?.id === 10));
+const altas = (await P('GET', '/panel/actividad?accion=COMERCIO_CREADO', undefined, carla)).cuerpo.data;
+chequear('actividad del Ente filtrada por acción', altas.length >= 2 && altas.every((a) => a.accion === 'COMERCIO_CREADO'));
+const todaLaActividad = (await P('GET', '/panel/actividad?limite=100', undefined, carla)).cuerpo.meta.total;
+const csvActividad = (await P('GET', '/panel/exportar/actividad', undefined, carla)).csv?.texto ?? '';
+const deLucia = (await P('GET', '/panel/canjes?usuario_id=3', undefined, lucia)).cuerpo.data;
+chequear('historial del empleado: solo sus canjes, aunque pida los de otro', deLucia.some((c) => c.codigo === deTurista) && deLucia.every((c) => c.usuario.id === 4));
+const filtrados = (await P('GET', '/panel/canjes?usuario_id=4&promocion_id=1', undefined, martin)).cuerpo.data;
+chequear('historial del encargado por empleado y promoción', filtrados.some((c) => c.codigo === deTurista && c.observaciones === 'Mesa 7')
+  && filtrados.every((c) => c.usuario.id === 4 && c.promocion.id === 1));
+const deCasaDelValle = (await P('GET', '/panel/canjes?comercio_id=11&limite=100', undefined, carla)).cuerpo.data;
+chequear('historial del Ente por comercio', deCasaDelValle.length > 0 && deCasaDelValle.every((c) => c.comercio.id === 11)
+  && (await P('GET', '/panel/canjes?comercio_id=10&limite=100', undefined, carla)).cuerpo.data.some((c) => c.codigo === deTurista));
+
+// ---- 7b. Historia de ejemplo: siempre termina hoy, respeta los cupos y los días de cada promoción ----
+const hace = (n) => new Date(Date.now() - 3 * 3600_000 - n * 86400_000).toISOString().slice(0, 10);
+const rep = (await P('GET', `/panel/reportes?desde=${hace(29)}&hasta=${hace(0)}`, undefined, carla)).cuerpo.data;
+chequear('historia: cientos de cupones y canjes en los últimos 30 días', rep.totales.emitidos > 300 && rep.totales.canjeados > 100 && rep.totales.visitantes > 200);
+const empanadas = (await P('GET', '/panel/promociones/1', undefined, carla)).cuerpo.data;
+chequear('historia: los cupos que quedan siguen como en el catálogo del turista (37 de 100)', empanadas.cupos_totales - empanadas.cupos_emitidos <= 37);
+const meriendas = [];
+for (let pagina = 1; pagina <= 5; pagina++) meriendas.push(...(await P('GET', `/panel/canjes?desde=${hace(60)}&hasta=${hace(0)}&promocion_id=2&limite=100&pagina=${pagina}`, undefined, carla)).cuerpo.data);
+const deHistoria = meriendas.filter((c) => c.codigo !== 'USADO01'); // el canje de prueba es de las 21:10
+chequear('historia: la merienda se canjea solo de lunes a viernes de 16 a 20', deHistoria.length > 5 && deHistoria.every((c) => {
+  const d = new Date(Date.parse(c.canjeado_el) - 3 * 3600_000);
+  return d.getUTCDay() >= 1 && d.getUTCDay() <= 5 && d.getUTCHours() >= 16 && d.getUTCHours() < 20;
+}));
+const recientes = (await P('GET', '/panel/canjes?limite=100', undefined, carla)).cuerpo.data;
+chequear('historia: nada en el futuro', recientes.length > 0 && Date.parse(recientes[0].canjeado_el) <= Date.now());
+chequear('CSV de actividad sin fechas = el listado entero (incluye el alta de octubre)', csvActividad.split('\r\n').length - 1 === todaLaActividad && csvActividad.includes('dio de alta a Patio del Jardín'));
 
 // ---- 8. Bloqueos y suspensiones valen al instante ----
 await P('PATCH', '/panel/comercios/10/estado', { estado: 'SUSPENDIDO', motivo: 'Inspección pendiente' }, carla);
 chequear('comercio suspendido: no se canjea', codigo(await P('POST', '/panel/canjes/validar', { codigo: 'WAYKI25' }, lucia)) === 'COMERCIO_SUSPENDIDO');
+const suspendida = (await P('GET', '/panel/sesion', undefined, lucia)).cuerpo.data.comercio;
+chequear('la sesión trae el comercio suspendido con su motivo (aviso del panel)', suspendida.estado === 'SUSPENDIDO' && suspendida.motivo_estado === 'Inspección pendiente');
 await P('PATCH', '/panel/usuarios/4/estado', { estado: 'BLOQUEADO' }, martin);
 chequear('usuario bloqueado: su token deja de valer', codigo(await P('GET', '/panel/sesion', undefined, lucia)) === 'SESION_INVALIDA');
 

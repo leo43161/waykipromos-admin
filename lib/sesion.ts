@@ -3,7 +3,7 @@
 // El token (12 h) vive en sessionStorage: se borra al cerrar la pestaña. El rol y el comercio que se muestran salen
 // de la API; los permisos de verdad los valida el backend en cada pedido.
 
-import { api, ErrorApi, type LoginApi, type Rol, type UsuarioSesionApi } from './api';
+import { api, ErrorApi, type EstadoComercio, type LoginApi, type Rol, type UsuarioSesionApi } from './api';
 
 export type SesionStaff = {
   id: number;
@@ -12,6 +12,8 @@ export type SesionStaff = {
   rol: Rol;
   prestador?: string; // nombre del comercio (prestador y empleado)
   comercioId: number | null;
+  comercioEstado?: EstadoComercio; // si no es AUTORIZADO, el panel avisa en todas las pantallas (Marco)
+  comercioMotivo?: string | null;
 };
 
 const K_TOKEN = 'wayki-admin-token';
@@ -24,6 +26,8 @@ const aSesion = (u: UsuarioSesionApi): SesionStaff => ({
   rol: u.rol,
   prestador: u.comercio?.nombre,
   comercioId: u.comercio?.id ?? null,
+  comercioEstado: u.comercio?.estado,
+  comercioMotivo: u.comercio?.motivo_estado ?? null,
 });
 
 /** Vencimiento (ms) leído del claim `exp` del propio JWT. */
@@ -99,4 +103,17 @@ export async function validarSesion(): Promise<SesionStaff | null> {
 /** Con un JWT sin estado no hace falta endpoint: se borra el token. */
 export function salir() {
   guardar(null, null);
+}
+
+/** Sesión vencida o inválida: al login con `?volver=` (la pantalla de ahora, sin el basePath) para seguir ahí después. */
+export function irAlLogin(router: { replace(href: string): void }) {
+  guardar(null, null);
+  const aca = location.pathname.slice((process.env.NEXT_PUBLIC_BASE_PATH ?? '').length) + location.search;
+  router.replace(`/?volver=${encodeURIComponent(aca)}`);
+}
+
+/** A dónde ir al ingresar: lo de `?volver=` si es una ruta de este sitio ("/algo", nunca "//otro.sitio"); si no, el inicio. */
+export function destinoAlIngresar(): string {
+  const volver = new URLSearchParams(location.search).get('volver') ?? '';
+  return /^\/[^/\\]/.test(volver) ? volver : '/panel/';
 }

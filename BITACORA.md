@@ -4,6 +4,102 @@ Registro de sesiones de trabajo. Lo más nuevo arriba. Formato: fecha, qué se h
 
 ---
 
+## 2026-11-26 — Volver a la pantalla después de ingresar y publicación
+
+**Hecho**
+- Sesión vencida o inválida → login con `?volver=<pantalla>` (`irAlLogin` en `lib/sesion.ts`, usado por el Marco,
+  `useCarga` y Canjear). Al ingresar, `destinoAlIngresar()` vuelve ahí (filtros y `?id=` incluidos) si es una ruta de este
+  sitio (`/algo`, nunca `//otro.sitio`); si no, al inicio. "Salir" sigue yendo al login sin `volver`. Si la pantalla no
+  es del rol de quien ingresó, el Marco lo manda al inicio, como siempre.
+- Publicado (commit + push) todo lo pendiente desde el 24/11: Reportes, Actividad, Canjes, historia de ejemplo, aviso de
+  comercio suspendido, Mi comercio y Mi cuenta. Producción sigue con todas las etapas simuladas.
+
+## 2026-11-25 — Mi comercio, Mi cuenta y prueba en el navegador
+
+**Hecho**
+- "Mi comercio" (encargado): `/comercios/` le muestra la ficha de su comercio (misma pantalla del Ente, sin volver al
+  listado ni suspender; el motivo lo da el aviso del Marco). Edita solo dirección, correo y teléfono (el formulario
+  manda únicamente los campos que muestra) y el logo; "Agregar persona" lleva al alta de Mi equipo.
+- "Mi cuenta" (`/cuenta/`, todos los roles): nombre, usuario, rol y comercio; cambiar la contraseña con la actual, la
+  nueva (10 o más) y repetirla. Los errores de la API se marcan en el campo (`PASSWORD_ACTUAL_INCORRECTA`).
+- Inicio: con el comercio suspendido ya no aparece el botón "Canjear un cupón".
+- Simulador: los cupones de la historia con hora más tarde hoy ya ocupan cupo. Antes, a la mañana quedaban más
+  cupos que en el catálogo del turista y el chequeo de los 37 fallaba según la hora. 57 chequeos (5 nuevos de Mi
+  comercio y Mi cuenta).
+- Build con `basePath` de producción y todo simulado, servido con `presentacion/servir-demo.mjs`. Recorrido en Chrome:
+  encargado (Mi comercio, editar el correo, Canjes, Actividad, Mi cuenta con la contraseña mal y bien), Ente
+  (suspender, Reportes) y empleada con el comercio suspendido (aviso, Canjear sin cámara, Mis canjes). Sin errores en
+  consola. Después se reiniciaron los datos de prueba.
+
+- Prueba contra la API real del backend (en local, todas las etapas encendidas): login sin los usuarios de prueba,
+  inicio, canjear (validar y canjear un cupón de un turista), canjes, promociones, mi comercio, mi equipo, actividad,
+  y como superadmin comercios, promociones, visitantes, reportes y usuarios. Todo con datos de su API, sin errores.
+  Detalle y diferencias en `../../PENDIENTES.md` (sección 0). `out/` quedó compilado contra la API local.
+
+**Pendiente**
+- Publicar (commit + push) todo lo que está sin publicar desde el 24/11: Reportes, Actividad, Canjes, historia de
+  ejemplo, aviso de comercio suspendido, Mi comercio y Mi cuenta.
+
+## 2026-11-24 — Túnel para la presentación, plan al 3/12 y Actividad
+
+**Hecho**
+- Presentación por túnel: `../../presentacion/servir-demo.mjs` sirve el demo (`/`), el turista (`/waykipromo/`) y
+  el panel (`/waykipromo/admin/`) desde los `out/`, con `cloudflared` y config propia (`presentacion/cloudflared.yml`:
+  sin ella toma `~/.cloudflared/config.yml`, que es de otro proyecto, y responde 404). Builds con todo simulado.
+  En el turista, `NEXT_PUBLIC_LOGIN_DEMO=1` cambia el botón de Google por "Ingresar con una cuenta de prueba" (Google
+  no acepta el origen del túnel); producción no define esa variable.
+- Plan día por día al 3/12 (doc "Wayki Promo — Plan al 3 de diciembre", link en `../../PENDIENTES.md`).
+- `/actividad/` (Ente: todo; encargado: su comercio): qué pasó (acciones del contrato agrupadas), quién, comercio
+  (solo Ente) y cuándo; la descripción enlaza a la ficha de la promoción o del comercio; CSV con los mismos filtros.
+  El inicio tiene "Ver toda la actividad".
+- Simulador: 12 movimientos de ejemplo (VERSION 3: la base guardada se rehace) y el CSV de actividad sin fechas ya no
+  se corta en 30 días (bajaba menos que la lista).
+- `/canjes/` (historial): el empleado ve "Mis canjes"; el encargado, los de su comercio con filtro por promoción y por
+  quién canjeó (él incluido: "Mi equipo" lista solo empleados); el Ente, todos, también por comercio (que acota las
+  otras dos listas). Período: hoy, 7, 30 (por defecto, como la API), 90 días o un año. CSV con los mismos filtros.
+  El inicio del empleado tiene "Ver todos mis canjes". 47 chequeos.
+
+- Historia de ejemplo en el simulador (`generarHistoria`, VERSION 4): ~5 semanas, ~600 cupones, ~225 canjes y ~400
+  visitantes con encuesta (procedencia, edades, estadía… con pesos creíbles: los de Tucumán no duermen afuera, los de
+  provincias vecinas a veces vuelven en el día). Guardada en días hacia atrás: siempre termina hoy, también el 3/12.
+  Reemplaza a `entregados_antes` (los cupos que quedan no cambian), respeta días y horario de cada promoción
+  (merienda: lunes a viernes de 16 a 20) y suma sus canjes a Actividad. Un encargado por comercio (12–17) para que
+  haya quién canjeó. "Brunch de domingo" (borrador) ya no tiene cupones entregados.
+- Caché por pedido de visitantes y cupones (se vacía al empezar cada pedido y al escribir): un reporte tarda ~50 ms.
+  51 chequeos (4 de la historia).
+
+- Aviso de comercio suspendido (o sin autorizar) en todas las pantallas, con el motivo; en Canjear no se abre la
+  cámara. Contrato: el comercio de UsuarioSesion suma `motivo_estado` (antes solo id, nombre y estado; el empleado no
+  puede pedir la ficha del comercio). Cambiado en datos.mjs, sp_usuarios_sesion, LoginController.php, tipo y simulador.
+  Se ve al ingresar o al recargar (la sesión se valida al abrir el panel). 52 chequeos.
+- Revisión contrato ↔ base ↔ fronts: los dos front coinciden con el contrato. La base de producción (volcado 20/11)
+  tiene 3 procedimientos y los catálogos vacíos: `db/propuesta_contrato_api.sql` pasa a ser el único .sql (sección 6
+  con los procedimientos base que faltaban). Los viejos, en `db/anteriores/`. SQL: 23 chequeos bien.
+
+**Pendiente**
+- Actividad, Canjes e historia: revisadas solo con `tsc --noEmit` y la prueba del simulador, sin build ni navegador
+  (el túnel servía los `out/` durante la reunión). Compilar, mirar y publicar junto con Reportes.
+
+---
+
+## 2026-11-20 (noche, 4) — Reportes (observatorio del Ente) y lista de faltantes
+
+**Hecho**
+- `/reportes/` (solo Ente): período (fechas + 7/30/90 días/último año), categoría, localidad y comercio; cifras,
+  gráfico diario y diez grupos: seis de quiénes nos visitan (procedencia, edad, estadía, compañía, motivo, cómo nos
+  conocieron; cuentan personas) y cuatro de qué eligen (categoría, localidad, comercio, promoción; cuentan cupones con
+  sus canjes). "Cómo leer este reporte" y "Descargar CSV" con los mismos filtros.
+- `components/Barras.tsx`: barras de un grupo (etiqueta completa arriba, valor y %, "Sin responder" en gris, el resto
+  plegado). El inicio también la usa.
+- `../../PENDIENTES.md`: faltantes por área con prioridad al 3/12 (API y base, turista, comercio, Ente, superadmin).
+- Verificado en el navegador: filtros, períodos rápidos, CSV. 42 chequeos. Build ok.
+
+**Encontrado**
+- El backend (`5cf9dda`) puso login en el catálogo y las listas (`/promociones`, `/categorias`, `/localidades`…):
+  el contrato los define públicos (el turista mira sin cuenta; la home se arma al compilar). Anotado en PENDIENTES.
+
+---
+
 ## 2026-11-20 (noche, 3) — Visitantes + revisión contra la API y la base
 
 **Hecho**

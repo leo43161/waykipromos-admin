@@ -11,7 +11,7 @@ import { useSesion } from '@/components/Marco';
 import { api, conApi, ErrorApi, type CanjeHechoApi, type CuponEnMostradorApi } from '@/lib/api';
 import { asset } from '@/lib/asset';
 import { dias, fecha, hora } from '@/lib/formato';
-import { getToken, salir } from '@/lib/sesion';
+import { getToken, irAlLogin } from '@/lib/sesion';
 import { CODIGOS_DE_PRUEBA } from '@/lib/simulador';
 import s from './Canjear.module.css';
 
@@ -55,7 +55,7 @@ export default function Canjear() {
 
   function fallo(e: unknown, reintentar: () => void) {
     const err = e instanceof ErrorApi ? e : new ErrorApi(0, 'ERROR', 'Algo falló. Probá de nuevo.', null);
-    if (err.http === 401) { salir(); router.replace('/'); return; }
+    if (err.http === 401) { irAlLogin(router); return; }
     const d = err.detalles as Detalles | null;
     setPaso({
       tipo: 'problema', titulo: err.message, detalle: detalleDe(err),
@@ -97,6 +97,16 @@ export default function Canjear() {
     } finally {
       setEnviando(false);
     }
+  }
+
+  // Comercio suspendido: el aviso con el motivo ya está arriba (Marco); acá no se abre la cámara para nada.
+  if (sesion.comercioEstado && sesion.comercioEstado !== 'AUTORIZADO') {
+    return (
+      <main id="contenido" className={`${s.main} content-width`}>
+        <h1 className={s.titulo}>Canjear un cupón</h1>
+        <p>No se pueden canjear cupones hasta que el Ente vuelva a habilitar el comercio. Si ya lo hizo, volvé a cargar la página.</p>
+      </main>
+    );
   }
 
   return (

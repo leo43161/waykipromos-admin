@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { conApi, ErrorApi } from '@/lib/api';
-import { ingresar } from '@/lib/sesion';
+import { destinoAlIngresar, ingresar } from '@/lib/sesion';
 import { CLAVE_DE_PRUEBA, reiniciarSimulador, USUARIOS_DE_PRUEBA } from '@/lib/simulador';
 import s from './Login.module.css';
 
@@ -22,7 +22,7 @@ export default function Login() {
     setError('');
     try {
       await ingresar(usuario, password);
-      router.push('/panel/');
+      router.push(destinoAlIngresar());
     } catch (err) {
       setError(err instanceof ErrorApi ? err.message : 'No pudimos conectarnos. Revisá tu conexión y probá de nuevo.');
       setEnviando(false);

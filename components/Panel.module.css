@@ -23,7 +23,7 @@
 .subtitulo { font-size: 20px; }
 .titulito { margin-bottom: 14px; font-size: 16px; }
 
-.periodos { display: inline-flex; padding: 3px; border: 1px solid var(--line); border-radius: 12px; background: var(--white); }
+.periodos { justify-self: start; display: inline-flex; padding: 3px; border: 1px solid var(--line); border-radius: 12px; background: var(--white); }
 .periodos button { min-height: 36px; padding: 6px 14px; border: 0; border-radius: 9px; background: none; font-size: 13px; font-weight: 700; color: var(--muted); }
 .periodos button[aria-pressed='true'] { background: var(--green); color: var(--white); }
 
@@ -36,14 +36,6 @@
 
 .dos { display: grid; gap: 20px; }
 @media (min-width: 1100px) { .dos { grid-template-columns: 1fr 1fr; } }
-
-/* Barras horizontales (una sola serie: el valor va en la punta) */
-.barras { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
-.barras li { display: grid; grid-template-columns: minmax(90px, 34%) 1fr auto; align-items: center; gap: 10px; font-size: 14px; }
-.barras li > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.barra { height: 12px; }
-.barra i { display: block; height: 100%; min-width: 2px; border-radius: 0 4px 4px 0; background: #0a8a70; }
-.barras strong { min-width: 2ch; text-align: right; font-variant-numeric: tabular-nums; }
 
 .tabla { width: 100%; border-collapse: collapse; font-size: 14px; }
 .tabla th, .tabla td { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: left; }
@@ -66,3 +58,12 @@
   .wayki { display: none; }
   .canjear { justify-self: stretch; }
 }
+
+/* Reportes */
+.titulito small { margin-left: 6px; font-size: 12px; font-weight: 500; }
+.lectura { display: grid; gap: 8px; margin: 0; padding-left: 18px; font-size: 14px; color: var(--muted); }
+.lectura strong { color: var(--ink); }
+/* Encabezado de una sección con un enlace a la pantalla completa ("Ver toda la actividad") */
+.seccionCabecera { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+.verTodo { font-size: 13px; font-weight: 800; color: var(--green); }
+.alPie { display: inline-block; margin-top: 14px; }

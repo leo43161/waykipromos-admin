@@ -21,7 +21,7 @@ const K_PANEL = 'wayki-panel-sim';
 /** Canjes de todos los cupones (los del panel y los del turista): { [codigo]: CanjeGuardado }. */
 export const K_CANJES = 'wayki-canjes-sim';
 const ES_TURISTA = /^wayki-sim-\d+$/;
-const VERSION = 2; // subirla cuando cambian los datos de ejemplo: la base guardada se rehace
+const VERSION = 4; // subirla cuando cambian los datos de ejemplo: la base guardada se rehace
 
 // ================================================================== tipos internos
 type ComercioFila = {
@@ -44,9 +44,15 @@ type Respuestas = { rango_edad_id: number; duracion_id: number; motivo_id: numbe
 type VisitanteFila = { id: number; nombre: string; apellido: string; creado_el: string; ultimo_acceso: string | null; encuesta: Respuestas | null };
 type CuponFila = { codigo: string; promocion_id: number; turista_id: number; emitido_el: string; vence_el?: string; anulado?: boolean };
 type ActividadFila = { id: number; ocurrido_el: string; accion: string; descripcion: string; usuario_id: number | null; comercio_id: number | null; entidad: { tipo: string; id: number } | null };
+/** Momento de la historia de ejemplo, relativo a hoy: así la historia siempre termina hoy (ver generarHistoria). */
+type Hace = { dias: number; hora: string }; // hora 'HH:MM' de Tucumán
+type Historia = {
+  visitantes: (Omit<VisitanteFila, 'creado_el' | 'ultimo_acceso'> & { alta: Hace; ultimo: Hace })[];
+  cupones: { codigo: string; promocion_id: number; turista_id: number; emitido: Hace; canje: { id: number; el: Hace; usuario_id: number; observaciones: string | null } | null }[];
+};
 type Base = {
   version: number; comercios: ComercioFila[]; usuarios: UsuarioFila[]; promociones: PromoFila[];
-  visitantes: VisitanteFila[]; cupones: CuponFila[]; actividad: ActividadFila[];
+  visitantes: VisitanteFila[]; cupones: CuponFila[]; actividad: ActividadFila[]; historia: Historia;
   intentos: { usuario: string; el: number; exito: boolean }[];
 };
 type CanjeGuardado = { id: number; canjeado_el: string; usuario_id: number; usuario_nombre: string; observaciones: string | null };
@@ -145,7 +151,7 @@ function semilla(): Base {
   merienda.dias_validos = ['LUN', 'MAR', 'MIE', 'JUE', 'VIE']; // igual que en turista/lib/simulador.ts
   merienda.horario = { desde: '16:00', hasta: '20:00' };
 
-  return {
+  const b: Base = {
     version: VERSION,
     comercios: [
       comercio(10, 'Patio del Jardín', 2, 'Av. Aconquija 1450', 76, '381 555-0101'),
@@ -166,6 +172,13 @@ function semilla(): Base {
       usuario(5, 'pablo.mozo', 'Pablo Mozo', 'empleado', 10, 'BLOQUEADO'),
       usuario(6, 'sofia.valle', 'Sofía Valle', 'encargado', 11),
       usuario(7, 'diego.valle', 'Diego Valle', 'empleado', 11),
+      // Un encargado por comercio, para que la historia de ejemplo tenga quién canjeó.
+      usuario(8, 'julian.paz', 'Julián Paz', 'encargado', 12),
+      usuario(9, 'marina.costa', 'Marina Costa', 'encargado', 13),
+      usuario(10, 'tomas.herrera', 'Tomás Herrera', 'encargado', 14),
+      usuario(11, 'valeria.nunez', 'Valeria Núñez', 'encargado', 15),
+      usuario(12, 'ramiro.diaz', 'Ramiro Díaz', 'encargado', 16),
+      usuario(13, 'rosa.quipildor', 'Rosa Quipildor', 'encargado', 17),
     ],
     promociones: [
       promo(1, 10, 'Empanadas que cuentan historias', 'En una docena de empanadas tucumanas', '20%', 2, 'empanadas', '2027-01-31', 37, true),
@@ -178,7 +191,7 @@ function semilla(): Base {
       promo(20, 16, 'Llevate un pedacito de Tucumán', 'En la caja de sabores regionales', '15%', 2, 'regionales', '2027-03-15', 44),
       promo(12, 17, 'Sabores del corazón del valle', 'En el menú regional del mediodía', '20%', 2, 'vino', '2027-02-28', 29),
       // Solo del panel (no están en el catálogo simulado del turista): estados y restricciones para probar.
-      promo(30, 10, 'Brunch de domingo', 'Brunch completo para dos', '15%', 2, null, '2027-03-31', 50, false, 'BORRADOR'),
+      promo(30, 10, 'Brunch de domingo', 'Brunch completo para dos', '15%', 2, null, '2027-03-31', 100, false, 'BORRADOR'), // borrador: sin cupones
       penias,
       promo(32, 18, 'Cata de vinos de altura', 'Cata de tres vinos con quesos', '10%', 2, null, '2027-01-31', 30),
     ],
@@ -195,12 +208,116 @@ function semilla(): Base {
       { codigo: 'AJENO01', promocion_id: 6, turista_id: 900, emitido_el: '2026-11-17T10:40:00-03:00' },
       { codigo: 'PENIA01', promocion_id: 31, turista_id: 902, emitido_el: '2026-11-18T19:00:00-03:00' },
     ],
-    actividad: [
+    actividad: [ // de la más nueva a la más vieja, como las guarda registrar()
+      { id: 12, ocurrido_el: '2026-11-18T10:30:00-03:00', accion: 'USUARIO_PASSWORD', descripcion: 'Carla Ente generó una contraseña nueva para Diego Valle', usuario_id: 2, comercio_id: 11, entidad: { tipo: 'usuario', id: 7 } },
       { id: 2, ocurrido_el: '2026-11-17T21:10:00-03:00', accion: 'CUPON_CANJEADO', descripcion: 'Lucía Suárez canjeó USADO01 (La merienda se comparte)', usuario_id: 4, comercio_id: 10, entidad: { tipo: 'cupon', id: 2 } },
+      { id: 11, ocurrido_el: '2026-11-14T15:40:00-03:00', accion: 'PROMOCION_EDITADA', descripcion: 'Carla Ente editó "Historias a cada paso"', usuario_id: 2, comercio_id: 13, entidad: { tipo: 'promocion', id: 14 } },
+      { id: 10, ocurrido_el: '2026-11-12T09:05:00-03:00', accion: 'USUARIO_ESTADO', descripcion: 'Martín Ríos pasó a Pablo Mozo a BLOQUEADO', usuario_id: 3, comercio_id: 10, entidad: { tipo: 'usuario', id: 5 } },
+      { id: 9, ocurrido_el: '2026-11-10T18:30:00-03:00', accion: 'PROMOCION_IMAGEN', descripcion: 'Sofía Valle cambió la imagen de "Tu refugio en el valle"', usuario_id: 6, comercio_id: 11, entidad: { tipo: 'promocion', id: 6 } },
+      { id: 8, ocurrido_el: '2026-11-08T12:10:00-03:00', accion: 'USUARIO_CREADO', descripcion: 'Martín Ríos creó a Lucía Suárez (empleado)', usuario_id: 3, comercio_id: 10, entidad: { tipo: 'usuario', id: 4 } },
+      { id: 7, ocurrido_el: '2026-11-06T16:52:00-03:00', accion: 'PROMOCION_ESTADO', descripcion: 'Martín Ríos pasó "La merienda se comparte" a PUBLICADA', usuario_id: 3, comercio_id: 10, entidad: { tipo: 'promocion', id: 2 } },
+      { id: 6, ocurrido_el: '2026-11-06T16:45:00-03:00', accion: 'PROMOCION_CREADA', descripcion: 'Martín Ríos creó "La merienda se comparte"', usuario_id: 3, comercio_id: 10, entidad: { tipo: 'promocion', id: 2 } },
       { id: 1, ocurrido_el: '2026-11-05T10:00:00-03:00', accion: 'COMERCIO_ESTADO', descripcion: 'Carla Ente pasó Bodega del Valle a SUSPENDIDO (Falta renovar la habilitación municipal)', usuario_id: 2, comercio_id: 18, entidad: { tipo: 'comercio', id: 18 } },
+      { id: 5, ocurrido_el: '2026-11-04T11:20:00-03:00', accion: 'USUARIO_CREADO', descripcion: 'Carla Ente creó a Sofía Valle (encargado)', usuario_id: 2, comercio_id: 11, entidad: { tipo: 'usuario', id: 6 } },
+      { id: 4, ocurrido_el: '2026-11-03T09:30:00-03:00', accion: 'COMERCIO_CREADO', descripcion: 'Carla Ente dio de alta a Sabores de Amaicha', usuario_id: 2, comercio_id: 17, entidad: { tipo: 'comercio', id: 17 } },
+      { id: 3, ocurrido_el: '2026-10-20T10:00:00-03:00', accion: 'COMERCIO_CREADO', descripcion: 'Carla Ente dio de alta a Patio del Jardín', usuario_id: 2, comercio_id: 10, entidad: { tipo: 'comercio', id: 10 } },
     ],
+    historia: { visitantes: [], cupones: [] },
     intentos: [],
   };
+  generarHistoria(b);
+  return b;
+}
+
+// ================================================================== historia de ejemplo
+// Cinco semanas de cupones guardados y canjeados, para que el inicio, los reportes, visitantes y canjes tengan números
+// en la demo. Cada promoción publicada de un comercio autorizado recibe tantos cupones como ya tenía entregados
+// ("entregados_antes", que pasa a 0: los cupos que quedan siguen iguales que en el catálogo del turista). Es siempre la
+// misma (azar con semilla fija) y se guarda en días hacia atrás: al leerla, lo de hoy que todavía no pasó no aparece.
+const NOMBRES = ['Sofía', 'Martina', 'Valentina', 'Camila', 'Julieta', 'Florencia', 'Agustina', 'Micaela', 'Carolina', 'Paula', 'Romina', 'Natalia', 'Gabriela', 'Mariana', 'Lorena', 'Graciela', 'Mónica', 'Claudia', 'Mateo', 'Santiago', 'Joaquín', 'Tomás', 'Nicolás', 'Facundo', 'Matías', 'Lucas', 'Franco', 'Ignacio', 'Gonzalo', 'Federico', 'Sebastián', 'Hernán', 'Jorge', 'Ricardo', 'Eduardo', 'Raúl'];
+const APELLIDOS = ['González', 'Rodríguez', 'Gómez', 'Fernández', 'López', 'Díaz', 'Martínez', 'Pérez', 'García', 'Sánchez', 'Romero', 'Sosa', 'Álvarez', 'Torres', 'Ruiz', 'Ramírez', 'Flores', 'Acosta', 'Benítez', 'Medina', 'Herrera', 'Aguirre', 'Giménez', 'Gutiérrez', 'Pereyra', 'Molina', 'Castro', 'Ortiz', 'Núñez', 'Luna', 'Juárez', 'Cabrera', 'Ferreyra', 'Godoy', 'Ledesma', 'Vera', 'Correa', 'Figueroa', 'Quiroga'];
+const DE_BRASIL: [string[], string[]] = [['João', 'Pedro', 'Rafael', 'Ana', 'Beatriz', 'Larissa', 'Fernanda', 'Thiago'], ['Silva', 'Santos', 'Oliveira', 'Souza', 'Lima', 'Costa', 'Almeida']];
+const DE_LEJOS: [string[], string[]] = [['Emma', 'Anna', 'Lena', 'Sarah', 'Michael', 'Daniel', 'Lukas', 'Julia'], ['Smith', 'Miller', 'Müller', 'Schmidt', 'Johnson', 'Weber', 'Martin']];
+// Pesos de la encuesta (ids de la base): de dónde vienen, edades, etc.
+const P_PROVINCIA: [number, number][] = [[5, 18], [7, 14], [10, 12], [22, 8], [3, 8], [23, 8], [2, 5], [4, 4], [16, 4], [8, 3], [11, 2], [12, 2], [15, 2], [18, 1], [17, 1]];
+const P_PAIS: [number, number][] = [[53, 4], [42, 3], [43, 3], [244, 2], [80, 1], [245, 1], [70, 1], [86, 1]];
+
+/** Azar con semilla (mulberry32): la misma semilla, la misma historia. */
+function azar(semilla: number) {
+  return () => {
+    semilla = (semilla + 0x6d2b79f5) | 0;
+    let t = Math.imul(semilla ^ (semilla >>> 15), 1 | semilla);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function generarHistoria(b: Base) {
+  const r = azar(20261203);
+  const entre = (a: number, z: number) => a + Math.floor(r() * (z - a + 1));
+  const uno = <T>(xs: T[]) => xs[Math.floor(r() * xs.length)];
+  const elegir = (pesos: [number, number][]) => {
+    let x = r() * pesos.reduce((s, [, p]) => s + p, 0);
+    for (const [v, p] of pesos) if ((x -= p) < 0) return v;
+    return pesos[0][0];
+  };
+  const hhmm = (h: number) => `${String(h).padStart(2, '0')}:${String(entre(0, 59)).padStart(2, '0')}`;
+  const antes = (a: Hace, z: Hace) => a.dias > z.dias || (a.dias === z.dias && a.hora < z.hora);
+  const usados = new Set(b.cupones.map((c) => c.codigo));
+  const codigo = () => {
+    let c: string;
+    do c = `W${Array.from({ length: 6 }, () => uno([...'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'])).join('')}`; while (usados.has(c));
+    usados.add(c);
+    return c;
+  };
+
+  // 1. Los cupones de cada promoción, en días hacia atrás (cada semana un poco más: el programa va creciendo).
+  const pedidos = b.promociones
+    .filter((p) => p.estado === 'PUBLICADA' && b.comercios.find((c) => c.id === p.comercio_id)?.estado === 'AUTORIZADO')
+    .flatMap((p) => { const n = p.entregados_antes; p.entregados_antes = 0; return Array.from({ length: n }, () => ({ p, emitido: { dias: Math.floor(35 * (1 - Math.sqrt(r()))), hora: hhmm(entre(9, 22)) } })); })
+    .sort((x, y) => y.emitido.dias - x.emitido.dias || x.emitido.hora.localeCompare(y.emitido.hora));
+
+  // 2. Quién los guardó: la mayoría, visitantes nuevos; algunos vuelven por otro cupón.
+  const h = b.historia;
+  const visitante = (alta: Hace) => {
+    const local = r() < 0.12;
+    const pais_id = !local && r() < 0.17 ? elegir(P_PAIS) : null;
+    const provincia_id = local ? 1 : pais_id ? null : elegir(P_PROVINCIA);
+    const [nombres, apellidos] = pais_id === 43 ? DE_BRASIL : pais_id && [245, 70, 86].includes(pais_id) ? DE_LEJOS : [NOMBRES, APELLIDOS];
+    const v = {
+      id: 1000 + h.visitantes.length, nombre: uno(nombres), apellido: uno(apellidos), alta, ultimo: alta,
+      encuesta: {
+        rango_edad_id: elegir([[1, 2], [2, 26], [3, 34], [4, 24], [5, 14]]),
+        // Los de Tucumán no duermen afuera; de las provincias vecinas, varios vienen y vuelven en el día.
+        duracion_id: local || ([2, 3, 23].includes(provincia_id ?? 0) && r() < 0.35) ? 1 : elegir([[2, 32], [3, 45], [4, 23]]),
+        motivo_id: local ? 5 : elegir([[1, 62], [2, 20], [3, 10], [4, 8]]),
+        compania_id: elegir([[1, 10], [2, 30], [3, 22], [4, 12], [5, 20], [6, 6]]),
+        medio_id: elegir([[1, 34], [2, 26], [3, 10], [4, 5], [5, 15], [6, 10]]),
+        provincia_id, pais_id,
+      },
+    };
+    h.visitantes.push(v);
+    return v;
+  };
+
+  // 3. El canje: la mitad se usa, casi siempre el mismo día o al siguiente, en el horario de la promoción.
+  pedidos.forEach(({ p, emitido }, i) => {
+    const v = h.visitantes.length && r() < 0.3 ? uno(h.visitantes) : visitante(emitido);
+    if (antes(v.ultimo, emitido)) v.ultimo = emitido;
+    const equipo = b.usuarios.filter((u) => u.comercio_id === p.comercio_id && u.estado === 'ACTIVO');
+    const empleados = equipo.filter((u) => u.rol === 'empleado');
+    const dias = emitido.dias - elegir([[0, 40], [1, 25], [2, 15], [3, 10], [5, 6], [7, 4]]);
+    let canje: Historia['cupones'][number]['canje'] = null;
+    if (equipo.length && dias >= 0 && r() < 0.5) {
+      const desde = Number((p.horario?.desde ?? '10:00').slice(0, 2));
+      const hasta = p.horario ? Math.max(desde, Number(p.horario.hasta.slice(0, 2)) > desde ? Number(p.horario.hasta.slice(0, 2)) - 1 : 23) : 22;
+      const el = { dias, hora: hhmm(entre(desde, hasta)) };
+      const quien = empleados.length && r() < 0.75 ? uno(empleados) : uno(equipo);
+      const nota = p.categoria_id === 1 ? `Habitación ${entre(1, 24)}` : p.categoria_id === 2 ? `Mesa ${entre(1, 18)}` : `Grupo de ${entre(2, 6)}`;
+      if (antes(emitido, el)) canje = { id: 100000 + i, el, usuario_id: quien.id, observaciones: r() < 0.3 ? nota : null };
+    }
+    h.cupones.push({ codigo: codigo(), promocion_id: p.id, turista_id: v.id, emitido, canje });
+  });
 }
 const CANJES_SEMILLA: Record<string, CanjeGuardado> = {
   USADO01: { id: 1, canjeado_el: '2026-11-17T21:10:00-03:00', usuario_id: 4, usuario_nombre: 'Lucía Suárez', observaciones: 'Mesa 3' },
@@ -213,6 +330,7 @@ function leerJson<T>(clave: string): T | null {
   try { return JSON.parse(almacen()?.getItem(clave) ?? 'null') as T | null; } catch { return null; }
 }
 function escribirJson(clave: string, valor: unknown) {
+  cache = {};
   try { almacen()?.setItem(clave, JSON.stringify(valor)); } catch { /* lleno o bloqueado: queda en memoria */ }
 }
 function base(): Base {
@@ -244,29 +362,55 @@ function datosTuristas(): DatosTurista[] {
   const claves = Array.from({ length: a.length }, (_, i) => a.key(i) ?? '').filter((k) => ES_TURISTA.test(k));
   return claves.map((k) => leerJson<DatosTurista>(k)).filter((d): d is DatosTurista => !!d?.turista?.id);
 }
+// Cada pedido arma visitantes y cupones una sola vez (con la historia de ejemplo son cientos). Se vacía al empezar un
+// pedido (la app del turista pudo cambiar sus datos) y al escribir.
+let cache: { visitantes?: VisitanteFila[]; cupones?: Cupon[] } = {};
+/** Fecha de la historia de ejemplo (null si todavía no pasó: es de más tarde hoy). */
+function fechaDe(h: Hace, dia = diaMenos(hoy(), h.dias)): string | null {
+  const iso = `${dia}T${h.hora}:00-03:00`;
+  return Date.parse(iso) <= Date.now() ? iso : null;
+}
 function visitantes(): VisitanteFila[] {
-  const deLaApp = datosTuristas().map((d): VisitanteFila => ({
-    id: d.turista!.id!, nombre: d.turista!.nombre ?? 'Turista', apellido: d.turista!.apellido ?? '',
-    creado_el: d.turista!.creado_el ?? ahora(), ultimo_acceso: null, encuesta: d.encuesta ?? null,
-  }));
-  return [...deLaApp, ...base().visitantes];
+  return (cache.visitantes ??= [
+    ...datosTuristas().map((d): VisitanteFila => ({
+      id: d.turista!.id!, nombre: d.turista!.nombre ?? 'Turista', apellido: d.turista!.apellido ?? '',
+      creado_el: d.turista!.creado_el ?? ahora(), ultimo_acceso: null, encuesta: d.encuesta ?? null,
+    })),
+    ...base().visitantes,
+    ...base().historia.visitantes.flatMap(({ alta, ultimo, ...v }) => {
+      const creado_el = fechaDe(alta);
+      return creado_el ? [{ ...v, creado_el, ultimo_acceso: fechaDe(ultimo) ?? creado_el }] : [];
+    }),
+  ]);
+}
+/** Canje de la historia de ejemplo: si cae en un día que la promoción no vale, va al día válido anterior. */
+function canjeDeHistoria(c: Historia['cupones'][number], promo: PromoFila, emitido_el: string): CanjeGuardado | null {
+  if (!c.canje) return null;
+  let dia = diaMenos(hoy(), c.canje.el.dias);
+  while (promo.dias_validos?.length && !promo.dias_validos.includes(DIAS[(new Date(`${dia}T12:00:00Z`).getUTCDay() + 6) % 7])) dia = diaMenos(dia, 1);
+  const canjeado_el = fechaDe(c.canje.el, dia);
+  if (!canjeado_el || canjeado_el <= emitido_el) return null;
+  const u = base().usuarios.find((x) => x.id === c.canje!.usuario_id);
+  return { id: c.canje.id, canjeado_el, usuario_id: c.canje.usuario_id, usuario_nombre: u?.nombre ?? 'Personal del comercio', observaciones: c.canje.observaciones };
 }
 function todosLosCupones(): Cupon[] {
+  if (cache.cupones) return cache.cupones;
   const b = base();
   const hechos = canjes();
-  const nombreDe = (id: number) => { const v = visitantes().find((x) => x.id === id); return v ? `${v.nombre} ${v.apellido.slice(0, 1)}.`.trim() : 'Turista'; };
-  const crudos: CuponFila[] = [
+  const nombres = new Map(visitantes().map((v) => [v.id, `${v.nombre} ${v.apellido.slice(0, 1)}.`.trim()]));
+  const crudos: (CuponFila & { deHistoria?: Historia['cupones'][number] })[] = [
     ...datosTuristas().flatMap((d) => (d.cupones ?? []).map((c) => ({ ...c, turista_id: d.turista!.id! }))),
     ...b.cupones,
+    ...b.historia.cupones.flatMap((c) => { const emitido_el = fechaDe(c.emitido); return emitido_el ? [{ ...c, emitido_el, deHistoria: c }] : []; }),
   ];
-  return crudos.flatMap((c) => {
+  return (cache.cupones = crudos.flatMap((c) => {
     const promo = b.promociones.find((p) => p.id === c.promocion_id);
     if (!promo) return [];
     const vence_el = c.vence_el ?? `${promo.fecha_hasta}T23:59:59-03:00`;
-    const canje = hechos[c.codigo] ?? null;
+    const canje = hechos[c.codigo] ?? (c.deHistoria ? canjeDeHistoria(c.deHistoria, promo, c.emitido_el) : null);
     const estado = canje ? 'CANJEADO' : c.anulado ? 'ANULADO' : Date.parse(vence_el) < Date.now() ? 'VENCIDO' : 'EMITIDO';
-    return [{ codigo: c.codigo, promo, turista: { id: c.turista_id, nombre: nombreDe(c.turista_id) }, emitido_el: c.emitido_el, vence_el, estado, canje }];
-  });
+    return [{ codigo: c.codigo, promo, turista: { id: c.turista_id, nombre: nombres.get(c.turista_id) ?? 'Turista' }, emitido_el: c.emitido_el, vence_el, estado, canje }];
+  }));
 }
 
 // ================================================================== errores y respuestas
@@ -334,7 +478,9 @@ function publica(p: PromoFila) {
 }
 function numerosPromo(p: PromoFila) {
   const suyos = todosLosCupones().filter((c) => c.promo.id === p.id);
-  return { emitidos: p.entregados_antes + suyos.length, canjeados: suyos.filter((c) => c.estado === 'CANJEADO').length };
+  // Los de la historia con hora más tarde hoy igual ocupan cupo: así quedan los mismos que en el catálogo del turista.
+  const porLlegar = base().historia.cupones.filter((c) => c.promocion_id === p.id && !fechaDe(c.emitido)).length;
+  return { emitidos: p.entregados_antes + porLlegar + suyos.length, canjeados: suyos.filter((c) => c.estado === 'CANJEADO').length };
 }
 function aPromocion(p: PromoFila): PromocionGestionApi {
   const c = comercioFila(p.comercio_id)!;
@@ -376,7 +522,7 @@ function aUsuario(u: UsuarioFila): UsuarioApi {
 }
 function aSesion(u: UsuarioFila): UsuarioSesionApi {
   const c = u.comercio_id ? comercioFila(u.comercio_id) : null;
-  return { id: u.id, usuario: u.usuario, nombre: u.nombre, email: u.email, rol: u.rol, comercio: c ? { id: c.id, nombre: c.nombre, estado: c.estado } : null, ultimo_acceso: u.ultimo_acceso };
+  return { id: u.id, usuario: u.usuario, nombre: u.nombre, email: u.email, rol: u.rol, comercio: c ? { id: c.id, nombre: c.nombre, estado: c.estado, motivo_estado: c.motivo_estado } : null, ultimo_acceso: u.ultimo_acceso };
 }
 function enMostrador(c: Cupon): CuponEnMostradorApi {
   return {
@@ -407,6 +553,14 @@ function aVisitante(v: VisitanteFila): VisitanteApi {
     cupones_emitidos: suyos.length, cupones_canjeados: suyos.filter((c) => c.estado === 'CANJEADO').length,
     registrado_el: v.creado_el, ultimo_acceso: v.ultimo_acceso,
   };
+}
+/** El registro de actividad más los canjes de la historia de ejemplo (que no se guardan como movimientos). */
+function actividades(): ActividadFila[] {
+  const deHistoria = todosLosCupones().filter((c) => c.canje && c.canje.id >= 100000).map(({ canje, codigo, promo }): ActividadFila => ({
+    id: canje!.id, ocurrido_el: canje!.canjeado_el, accion: 'CUPON_CANJEADO', descripcion: `${canje!.usuario_nombre} canjeó ${codigo} (${promo.titulo})`,
+    usuario_id: canje!.usuario_id, comercio_id: promo.comercio_id, entidad: { tipo: 'cupon', id: canje!.id },
+  }));
+  return [...base().actividad, ...deHistoria].sort((a, b) => b.ocurrido_el.localeCompare(a.ocurrido_el));
 }
 function aActividad(a: ActividadFila): ActividadApi {
   const u = base().usuarios.find((x) => x.id === a.usuario_id);
@@ -691,7 +845,7 @@ const RUTAS: [Metodo, RegExp, Manejador][] = [
     const comercio = comercioDe(yo, q.get('comercio_id'));
     const [desde, hasta] = periodo(q);
     const r = reporte(desde, hasta, { comercio });
-    const actividad = base().actividad.filter((a) => !comercio || a.comercio_id === comercio).slice(0, 6).map(aActividad);
+    const actividad = actividades().filter((a) => !comercio || a.comercio_id === comercio).slice(0, 6).map(aActividad);
     return ok({ rol: yo.rol, periodo: r.periodo, totales: r.totales, serie: r.serie, promociones_top: (r.grupos.promocion ?? []).slice(0, 5), categorias: r.grupos.categoria ?? [], actividad });
   })],
 
@@ -932,7 +1086,7 @@ const RUTAS: [Metodo, RegExp, Manejador][] = [
   ['GET', /^\/panel\/actividad$/, conRol(GESTION, ({ q }, yo) => {
     const comercio = comercioDe(yo, q.get('comercio_id'));
     const [desde, hasta] = q.get('desde') || q.get('hasta') ? periodo(q) : ['', '9999'];
-    const filas = base().actividad.filter((a) => (!comercio || a.comercio_id === comercio) && (!Number(q.get('usuario_id')) || a.usuario_id === Number(q.get('usuario_id')))
+    const filas = actividades().filter((a) => (!comercio || a.comercio_id === comercio) && (!Number(q.get('usuario_id')) || a.usuario_id === Number(q.get('usuario_id')))
       && (!q.get('accion') || a.accion === q.get('accion')) && diaDe(a.ocurrido_el) >= desde && diaDe(a.ocurrido_el) <= hasta);
     return lista_(filas.map(aActividad), q);
   })],
@@ -964,7 +1118,7 @@ const RUTAS: [Metodo, RegExp, Manejador][] = [
           todas<PromocionGestionApi>('/panel/promociones').map((p) => ({ titulo: p.titulo, comercio: p.comercio.nombre, localidad: p.comercio.lugar, categoria: p.categoria.nombre, beneficio: p.descuento_visual, estado: p.estado, desde: p.fecha_desde, hasta: p.fecha_hasta, cupos: p.cupos_totales, entregados: p.cupos_emitidos, canjeados: p.cupos_canjeados })));
       case 'actividad':
         return csv(recurso, [['ocurrido_el', 'Fecha'], ['accion', 'Acción'], ['descripcion', 'Detalle'], ['usuario', 'Usuario'], ['comercio', 'Comercio']],
-          todas<ActividadApi>('/panel/actividad').filter((a) => diaDe(a.ocurrido_el) >= desde && diaDe(a.ocurrido_el) <= hasta).map((a) => ({ ocurrido_el: a.ocurrido_el, accion: a.accion, descripcion: a.descripcion, usuario: a.usuario?.nombre, comercio: a.comercio?.nombre })));
+          todas<ActividadApi>('/panel/actividad').map((a) => ({ ocurrido_el: a.ocurrido_el, accion: a.accion, descripcion: a.descripcion, usuario: a.usuario?.nombre, comercio: a.comercio?.nombre })));
       case 'visitantes':
         return csv(recurso, [['registrado_el', 'Registro'], ['nombre', 'Visitante'], ['provincia', 'Provincia'], ['pais', 'País'], ['rango_edad', 'Edad'], ['duracion', 'Estadía'], ['motivo', 'Motivo'], ['compania', 'Viaja'], ['medio', 'Nos conoció por'], ['cupones', 'Cupones'], ['canjeados', 'Canjeados']],
           todas<VisitanteApi>('/panel/visitantes').map((v) => ({ registrado_el: v.registrado_el, nombre: v.nombre, provincia: v.provincia?.nombre, pais: v.pais?.nombre, rango_edad: v.rango_edad, duracion: v.duracion, motivo: v.motivo, compania: v.compania, medio: v.medio, cupones: v.cupones_emitidos, canjeados: v.cupones_canjeados })));
@@ -1004,6 +1158,7 @@ function datosComercio(b: Record<string, unknown>, actual: ComercioFila | null) 
 // ================================================================== entrada
 export async function simular(metodo: Metodo, ruta: string, { cuerpo, token }: Pedido): Promise<Respuesta> {
   if (typeof window !== 'undefined') await new Promise((r) => setTimeout(r, 300)); // que se vean los estados de carga
+  cache = {};
   const [camino, consulta = ''] = ruta.split('?');
   const q = new URLSearchParams(consulta);
   try {

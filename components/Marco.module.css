@@ -42,3 +42,8 @@
   }
   .menu a { padding: 11px 14px; }
 }
+
+/* Comercio suspendido o sin autorizar: franja en todas las pantallas (Marco → AvisoComercio). */
+.aviso { display: grid; gap: 2px; padding: 12px 20px; border-bottom: 1px solid #f3c9a0; background: #fff0dd; color: #6e3209; font-size: 14px; line-height: 1.45; }
+.aviso p { margin: 0; }
+.aviso strong { color: #ae5313; }

@@ -1,0 +1,12 @@
+/* Cada fila: etiqueta completa (puede ocupar dos renglones) y el valor arriba; la barra abajo, a todo el ancho. */
+.barras { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.barras li { display: grid; grid-template-columns: 1fr auto; grid-template-areas: 'etiqueta valor' 'barra barra'; align-items: end; gap: 4px 12px; font-size: 14px; }
+.etiqueta { grid-area: etiqueta; line-height: 1.35; }
+.barra { grid-area: barra; height: 10px; }
+.barra i { display: block; height: 100%; min-width: 2px; border-radius: 0 4px 4px 0; background: #0a8a70; }
+.barra i.gris { background: #b9c4c1; }
+.valor { grid-area: valor; display: flex; align-items: baseline; gap: 6px; justify-content: flex-end; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.valor small { font-size: 12px; color: var(--muted); }
+.canjes::before { content: '· '; }
+.mas { margin-top: 12px; }
+.mas summary { margin-bottom: 12px; cursor: pointer; font-size: 13px; font-weight: 700; color: var(--green); }

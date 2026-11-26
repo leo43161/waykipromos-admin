@@ -108,7 +108,7 @@ export type UsuarioSesionApi = {
   nombre: string;
   email: string | null;
   rol: Rol;
-  comercio: { id: number; nombre: string; estado: EstadoComercio } | null;
+  comercio: { id: number; nombre: string; estado: EstadoComercio; motivo_estado: string | null } | null;
   ultimo_acceso: string | null;
 };
 export type LoginApi = { token: string; expira_el: string; usuario: UsuarioSesionApi };

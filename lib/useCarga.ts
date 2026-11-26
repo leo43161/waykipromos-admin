@@ -1,12 +1,12 @@
 'use client';
 
 // Carga datos de la API para una pantalla: estado de carga, error y "recargar" después de una acción.
-// Si la sesión venció (401), vuelve al login.
+// Si la sesión venció (401), va al login y después de ingresar vuelve a esta pantalla.
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ErrorApi } from './api';
-import { salir } from './sesion';
+import { irAlLogin } from './sesion';
 
 export const mensajeDe = (e: unknown) => (e instanceof ErrorApi ? e.message : 'Algo falló. Probá de nuevo en un rato.');
 
@@ -22,7 +22,7 @@ export function useCarga<T>(cargar: () => Promise<T>, deps: unknown[]) {
       (dato) => { if (vigente) setR({ dato, error: null, cargando: false }); },
       (e) => {
         if (!vigente) return;
-        if (e instanceof ErrorApi && e.http === 401) { salir(); router.replace('/'); return; }
+        if (e instanceof ErrorApi && e.http === 401) { irAlLogin(router); return; }
         setR((x) => ({ ...x, error: mensajeDe(e), cargando: false }));
       },
     );

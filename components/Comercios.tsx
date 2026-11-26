@@ -1,12 +1,14 @@
 'use client';
 
-// Comercios (solo el Ente): listado con filtros, ficha (?id=…) y alta, edición, suspensión y logo.
+// Comercios. Ente: listado con filtros, ficha (?id=…) y alta, edición, suspensión y logo.
+// Encargado: "Mi comercio", la ficha del suyo, donde cambia dirección, correo, teléfono y logo (el resto lo ignora la API).
 // Contrato: GET/POST /panel/comercios, GET/PUT /panel/comercios/{id}, PATCH …/estado, POST/DELETE …/logo.
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Dialogo from '@/components/Dialogo';
+import { useSesion } from '@/components/Marco';
 import { api, apiLista, ErrorApi, type ComercioApi, type EstadoComercio, type Opcion, type UsuarioApi } from '@/lib/api';
 import { fecha, fechaHora, numero } from '@/lib/formato';
 import { ROLES } from '@/lib/roles';
@@ -32,7 +34,9 @@ function useCatalogos() {
 }
 
 export default function Comercios() {
+  const sesion = useSesion();
   const id = Number(useSearchParams().get('id'));
+  if (sesion.rol === 'encargado') return <Ficha id={sesion.comercioId!} propio />;
   return id ? <Ficha id={id} key={id} /> : <Lista />;
 }
 
@@ -127,7 +131,7 @@ function Lista() {
 }
 
 // ------------------------------------------------------------------ ficha
-function Ficha({ id }: { id: number }) {
+function Ficha({ id, propio = false }: { id: number; propio?: boolean }) {
   const cat = useCatalogos();
   const { dato: c, error, recargar } = useCarga(() => api<ComercioApi>('comercios', 'GET', `/panel/comercios/${id}`, { token: getToken() }), [id]);
   const equipo = useCarga(() => apiLista<UsuarioApi>('usuarios', `/panel/usuarios?comercio_id=${id}&limite=100`, getToken()), [id]);
@@ -150,13 +154,13 @@ function Ficha({ id }: { id: number }) {
     }
   }
 
-  if (error) return <main id="contenido" className={`${s.main} content-width`}><Link href="/comercios/" className={s.volver}>← Comercios</Link><p className="form-error" role="alert">{error}</p></main>;
+  if (error) return <main id="contenido" className={`${s.main} content-width`}>{!propio && <Link href="/comercios/" className={s.volver}>← Comercios</Link>}<p className="form-error" role="alert">{error}</p></main>;
   if (!c) return <main id="contenido" className={`${s.main} content-width`}><p className={s.contador}>Cargando…</p></main>;
   const suspendido = c.estado === 'SUSPENDIDO';
 
   return (
     <main id="contenido" className={`${s.main} ${s.ficha} content-width`}>
-      <Link href="/comercios/" className={s.volver}>← Comercios</Link>
+      {!propio && <Link href="/comercios/" className={s.volver}>← Comercios</Link>}
       <div className={s.fichaCabecera}>
         <div className={s.logo}>{c.logo_url ? <img src={c.logo_url} alt={`Logo de ${c.nombre}`} width={72} height={72} /> : c.nombre[0]}</div>
         <div>
@@ -165,12 +169,14 @@ function Ficha({ id }: { id: number }) {
         </div>
         <div className={s.acciones}>
           <button type="button" className="btn secondary" onClick={() => setDialogo('editar')}>Editar datos</button>
-          <button type="button" className={`btn ${suspendido ? 'primary' : 'secondary'}`} onClick={() => setDialogo('estado')}>
-            {suspendido ? 'Reactivar' : 'Suspender'}
-          </button>
+          {!propio && (
+            <button type="button" className={`btn ${suspendido ? 'primary' : 'secondary'}`} onClick={() => setDialogo('estado')}>
+              {suspendido ? 'Reactivar' : 'Suspender'}
+            </button>
+          )}
         </div>
       </div>
-      {suspendido && c.motivo_estado && <p className={s.motivo}><strong>Suspendido:</strong> {c.motivo_estado}. Sus promociones no se ven en el catálogo y no se pueden canjear cupones.</p>}
+      {!propio && suspendido && c.motivo_estado && <p className={s.motivo}><strong>Suspendido:</strong> {c.motivo_estado}. Sus promociones no se ven en el catálogo y no se pueden canjear cupones.</p>}
 
       <ul className={s.cifras}>
         <li><small>Promociones publicadas</small><strong>{numero(c.numeros.promociones_publicadas)}</strong></li>
@@ -202,7 +208,7 @@ function Ficha({ id }: { id: number }) {
       <section className="panel" aria-labelledby="equipo-titulo">
         <div className={s.seccionCabecera}>
           <h2 id="equipo-titulo" className={s.titulito}>Equipo del comercio</h2>
-          <Link href={`/usuarios/?nuevo&comercio_id=${c.id}`} className="btn secondary">Agregar persona</Link>
+          <Link href={propio ? '/usuarios/?nuevo' : `/usuarios/?nuevo&comercio_id=${c.id}`} className="btn secondary">Agregar persona</Link>
         </div>
         {equipo.dato?.datos.length ? (
           <div className={s.tablaCaja}>
@@ -218,11 +224,11 @@ function Ficha({ id }: { id: number }) {
               ))}</tbody>
             </table>
           </div>
-        ) : <p className="muted">{equipo.cargando ? 'Cargando…' : 'Este comercio todavía no tiene usuarios. Creale el acceso al encargado.'}</p>}
+        ) : <p className="muted">{equipo.cargando ? 'Cargando…' : propio ? 'Todavía no cargaste empleados.' : 'Este comercio todavía no tiene usuarios. Creale el acceso al encargado.'}</p>}
       </section>
 
-      <Dialogo abierto={dialogo === 'editar'} onCerrar={() => setDialogo(null)} titulo={`Editar ${c.nombre}`}>
-        <FormComercio cat={cat} actual={c} onListo={() => { setDialogo(null); recargar(); }} onCancelar={() => setDialogo(null)} />
+      <Dialogo abierto={dialogo === 'editar'} onCerrar={() => setDialogo(null)} titulo={propio ? 'Editar los datos de contacto' : `Editar ${c.nombre}`}>
+        <FormComercio cat={cat} actual={c} propio={propio} onListo={() => { setDialogo(null); recargar(); }} onCancelar={() => setDialogo(null)} />
       </Dialogo>
       <Dialogo abierto={dialogo === 'estado'} onCerrar={() => setDialogo(null)} titulo={suspendido ? `¿Reactivar ${c.nombre}?` : `Suspender ${c.nombre}`}>
         <FormEstado comercio={c} onListo={() => { setDialogo(null); recargar(); }} onCancelar={() => setDialogo(null)} />
@@ -232,9 +238,10 @@ function Ficha({ id }: { id: number }) {
 }
 
 // ------------------------------------------------------------------ formularios
-function FormComercio({ cat, actual, onListo, onCancelar }: {
+function FormComercio({ cat, actual, propio = false, onListo, onCancelar }: {
   cat: { categorias: Opcion[]; localidades: Localidad[] } | null;
   actual?: ComercioApi;
+  propio?: boolean; // encargado: solo dirección, correo y teléfono
   onListo: (c: ComercioApi) => void;
   onCancelar: () => void;
 }) {
@@ -245,10 +252,8 @@ function FormComercio({ cat, actual, onListo, onCancelar }: {
   async function enviar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
-    const cuerpo = {
-      nombre: f.get('nombre'), categoria_id: Number(f.get('categoria_id')), direccion: f.get('direccion'),
-      localidad_id: Number(f.get('localidad_id')), email_contacto: f.get('email_contacto'), telefono_contacto: f.get('telefono_contacto'),
-    };
+    const cuerpo: Record<string, unknown> = Object.fromEntries(f); // solo los campos que muestra el formulario
+    for (const k of ['categoria_id', 'localidad_id']) if (k in cuerpo) cuerpo[k] = Number(cuerpo[k]);
     setEnviando(true); setError(null); setCampos({});
     try {
       const c = actual
@@ -264,26 +269,30 @@ function FormComercio({ cat, actual, onListo, onCancelar }: {
   }
 
   const err = (k: string) => campos[k] && <span className={s.errorCampo}>{campos[k]}</span>;
-  if (!cat) return <p className={s.contador}>Cargando…</p>; // los <select> necesitan sus opciones para el valor inicial
+  if (!cat && !propio) return <p className={s.contador}>Cargando…</p>; // los <select> necesitan sus opciones para el valor inicial
   return (
     <form className={s.form} onSubmit={enviar} noValidate>
-      <label className="field">Nombre del comercio
-        <input name="nombre" defaultValue={actual?.nombre} required maxLength={180} aria-invalid={!!campos.nombre} />{err('nombre')}
-      </label>
-      <div className={s.dosCol}>
-        <label className="field">Categoría
-          <select name="categoria_id" defaultValue={actual?.categoria.id ?? ''} required aria-invalid={!!campos.categoria_id}>
-            <option value="" disabled>Elegí una</option>
-            {cat?.categorias.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
-          </select>{err('categoria_id')}
-        </label>
-        <label className="field">Localidad
-          <select name="localidad_id" defaultValue={actual?.localidad.id ?? ''} required aria-invalid={!!campos.localidad_id}>
-            <option value="" disabled>Elegí una</option>
-            {[...(cat?.localidades ?? [])].sort((a, b) => a.nombre.localeCompare(b.nombre)).map((l) => <option key={l.id} value={l.id}>{l.nombre}</option>)}
-          </select>{err('localidad_id')}
-        </label>
-      </div>
+      {!propio && (
+        <>
+          <label className="field">Nombre del comercio
+            <input name="nombre" defaultValue={actual?.nombre} required maxLength={180} aria-invalid={!!campos.nombre} />{err('nombre')}
+          </label>
+          <div className={s.dosCol}>
+            <label className="field">Categoría
+              <select name="categoria_id" defaultValue={actual?.categoria.id ?? ''} required aria-invalid={!!campos.categoria_id}>
+                <option value="" disabled>Elegí una</option>
+                {cat?.categorias.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+              </select>{err('categoria_id')}
+            </label>
+            <label className="field">Localidad
+              <select name="localidad_id" defaultValue={actual?.localidad.id ?? ''} required aria-invalid={!!campos.localidad_id}>
+                <option value="" disabled>Elegí una</option>
+                {[...(cat?.localidades ?? [])].sort((a, b) => a.nombre.localeCompare(b.nombre)).map((l) => <option key={l.id} value={l.id}>{l.nombre}</option>)}
+              </select>{err('localidad_id')}
+            </label>
+          </div>
+        </>
+      )}
       <label className="field">Dirección
         <input name="direccion" defaultValue={actual?.direccion} required maxLength={255} aria-invalid={!!campos.direccion} />{err('direccion')}
       </label>
@@ -295,6 +304,7 @@ function FormComercio({ cat, actual, onListo, onCancelar }: {
           <input name="telefono_contacto" type="tel" defaultValue={actual?.telefono_contacto ?? ''} maxLength={40} />
         </label>
       </div>
+      {propio && <p className="small-note">El nombre, la categoría y la localidad los cambia el Ente Tucumán Turismo. Si hay que corregir algo, avisales.</p>}
       {!actual && <p className="small-note">Queda activo al darlo de alta. Después, desde Usuarios, creale el acceso al encargado.</p>}
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className={s.botones}>

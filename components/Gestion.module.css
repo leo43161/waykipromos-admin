@@ -71,6 +71,7 @@
 .dosCol { display: grid; align-items: end; gap: 14px; }
 @media (min-width: 560px) { .dosCol { grid-template-columns: 1fr 1fr; } }
 .errorCampo { font-size: 12px; font-weight: 600; color: var(--danger); }
+.listo { padding: 10px 14px; border-radius: 10px; background: var(--green-soft); color: var(--green); font-size: 13px; font-weight: 600; }
 .botones { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .peligro { background: var(--danger); color: var(--white); }
 .peligro:hover { background: #942f22; }
@@ -107,3 +108,5 @@
 .confirmar { display: grid; gap: 12px; padding: 14px 16px; border-radius: 12px; background: var(--paper); }
 .clave { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-size: 18px; letter-spacing: 0.04em; user-select: all; }
 .seccionCabecera { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
+/* Actividad: la fecha y hora en una sola línea */
+.cuando { white-space: nowrap; font-variant-numeric: tabular-nums; }
