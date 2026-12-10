@@ -4,7 +4,29 @@ Registro de sesiones de trabajo. Lo más nuevo arriba. Formato: fecha, qué se h
 
 ---
 
-## 2026-11-26 — Volver a la pantalla después de ingresar y publicación
+## 2026-12-10 — Encendido de la API real en producción y fix de Usuarios
+
+**Hecho**
+- **Etapas reales encendidas en prod**: se cargó la variable de repo `NEXT_PUBLIC_API_ETAPAS` (`sesion,catalogos,canje,
+  promociones,comercios,usuarios,ente`) y se redeployó → el panel dejó de simular y habla con la API. Antes salía vacía en
+  el build (se verificó bajando el JS publicado: `eV="".split(",")`); el problema era la variable, no el código.
+- **Camino de escritura verificado contra producción** (conectándose como `huakiuser`, los `CALL` reales con ROLLBACK):
+  los 5 SP (`sp_comercios_crear/_actualizar`, `sp_promociones_crear`, `sp_usuarios_crear`, `sp_usuario_roles_crear`)
+  existen y sus firmas coinciden. Único bloqueo: `promociones.circuitosturisticos_id` era NOT NULL → se aplicó
+  `ALTER ... MODIFY circuitosturisticos_id INT NULL`. Catálogos `categorias_comercio`/`modalidades_descuento` poblados.
+- **Smoke-test del Ente OK**: todas las pantallas (Inicio, Visitantes, Reportes, Actividad, Comercios, Promociones,
+  Usuarios, Canjes) cargan contra la API real.
+- **Fix: Usuarios reventaba la página** ("This page couldn't load") con `TypeError: ... reading '1'`. Causa:
+  `usuarios.estado` es un enum de 4 valores (`PENDIENTE, ACTIVO, BLOQUEADO, BAJA`) y el front mapeaba solo 3, así que
+  `ESTADOS['PENDIENTE']` era `undefined` y `[1]` crasheaba. Se agregó `PENDIENTE` (badge `.aviso`) a `ESTADOS` y a
+  `EstadoUsuario` (`lib/api.ts`), y un lookup defensivo `estadoDe()` que tolera cualquier estado desconocido sin romper.
+
+**Decisiones / a confirmar con backend**
+- El Creador recién creado aparece `PENDIENTE`: parece que el backend crea usuarios en ese estado. Confirmar si se
+  activan solos al primer ingreso o si hay que usar "Activar". El front ya contempla ambas.
+
+**Pendiente**
+- Seguir el recorrido del rol Creador (`admin_ente`) en prod e ir reportando lo que aparezca.
 
 **Hecho**
 - Sesión vencida o inválida → login con `?volver=<pantalla>` (`irAlLogin` en `lib/sesion.ts`, usado por el Marco,

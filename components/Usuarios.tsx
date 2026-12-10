@@ -16,7 +16,9 @@ import { getToken } from '@/lib/sesion';
 import { mensajeDe, useCarga } from '@/lib/useCarga';
 import s from './Gestion.module.css';
 
-const ESTADOS: Record<EstadoUsuario, [string, string]> = { ACTIVO: ['Activo', s.bien], BLOQUEADO: ['Bloqueado', s.mal], BAJA: ['De baja', s.neutro] };
+const ESTADOS: Record<EstadoUsuario, [string, string]> = { PENDIENTE: ['Pendiente', s.aviso], ACTIVO: ['Activo', s.bien], BLOQUEADO: ['Bloqueado', s.mal], BAJA: ['De baja', s.neutro] };
+/** Tolera un estado que la API traiga y no conozcamos: muestra el valor crudo en vez de romper la página. */
+const estadoDe = (e: string): [string, string] => ESTADOS[e as EstadoUsuario] ?? [e, s.neutro];
 const COMERCIO: Rol[] = ['encargado', 'empleado']; // roles que pertenecen a un comercio
 
 /** "Lucía Suárez" → "lucia.suarez" (el usuario con el que va a entrar). */
@@ -109,7 +111,7 @@ export default function Usuarios() {
                 <td><div className={s.nombre}><strong>{u.nombre}</strong><small>{u.usuario}{u.email && ` · ${u.email}`}</small></div></td>
                 <td>{ROLES[u.rol].nombre}</td>
                 {esEnte && <td>{u.comercio?.nombre ?? 'Ente Tucumán Turismo'}</td>}
-                <td><span className={`${s.estado} ${ESTADOS[u.estado][1]}`}>{ESTADOS[u.estado][0]}</span></td>
+                <td><span className={`${s.estado} ${estadoDe(u.estado)[1]}`}>{estadoDe(u.estado)[0]}</span></td>
                 <td>{u.ultimo_acceso ? fechaHora(u.ultimo_acceso) : 'Nunca'}</td>
                 <td className={s.num}>
                   {administra(u)
@@ -295,7 +297,7 @@ function Gestionar({ usuario: u, roles, onCambio, onClave }: {
         <div><dt>Usuario</dt><dd>{u.usuario}</dd></div>
         <div><dt>Rol</dt><dd>{ROLES[u.rol].nombre}</dd></div>
         <div><dt>Comercio</dt><dd>{u.comercio?.nombre ?? 'Ente Tucumán Turismo'}</dd></div>
-        <div><dt>Estado</dt><dd><span className={`${s.estado} ${ESTADOS[u.estado][1]}`}>{ESTADOS[u.estado][0]}</span></dd></div>
+        <div><dt>Estado</dt><dd><span className={`${s.estado} ${estadoDe(u.estado)[1]}`}>{estadoDe(u.estado)[0]}</span></dd></div>
         <div><dt>Correo</dt><dd>{u.email ?? 'Sin cargar'}</dd></div>
         <div><dt>Teléfono</dt><dd>{u.telefono ?? 'Sin cargar'}</dd></div>
         <div><dt>Alta</dt><dd>{fecha(u.creado_el)}</dd></div>

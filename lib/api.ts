@@ -113,7 +113,7 @@ export type UsuarioSesionApi = {
 };
 export type LoginApi = { token: string; expira_el: string; usuario: UsuarioSesionApi };
 
-export type EstadoUsuario = 'ACTIVO' | 'BLOQUEADO' | 'BAJA';
+export type EstadoUsuario = 'PENDIENTE' | 'ACTIVO' | 'BLOQUEADO' | 'BAJA';
 export type UsuarioApi = {
   id: number;
   usuario: string;
