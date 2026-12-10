@@ -18,7 +18,7 @@ import s from './Gestion.module.css';
 
 const ESTADOS: Record<EstadoUsuario, [string, string]> = { PENDIENTE: ['Pendiente', s.aviso], ACTIVO: ['Activo', s.bien], BLOQUEADO: ['Bloqueado', s.mal], BAJA: ['De baja', s.neutro] };
 /** Tolera un estado que la API traiga y no conozcamos: muestra el valor crudo en vez de romper la página. */
-const estadoDe = (e: string): [string, string] => ESTADOS[e as EstadoUsuario] ?? [e, s.neutro];
+const estadoDe = (e: string): [string, string] => ESTADOS[e as EstadoUsuario] ?? [e || 'Sin estado', s.neutro];
 const COMERCIO: Rol[] = ['encargado', 'empleado']; // roles que pertenecen a un comercio
 
 /** "Lucía Suárez" → "lucia.suarez" (el usuario con el que va a entrar). */

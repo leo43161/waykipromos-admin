@@ -20,6 +20,13 @@ Registro de sesiones de trabajo. Lo más nuevo arriba. Formato: fecha, qué se h
   `usuarios.estado` es un enum de 4 valores (`PENDIENTE, ACTIVO, BLOQUEADO, BAJA`) y el front mapeaba solo 3, así que
   `ESTADOS['PENDIENTE']` era `undefined` y `[1]` crasheaba. Se agregó `PENDIENTE` (badge `.aviso`) a `ESTADOS` y a
   `EstadoUsuario` (`lib/api.ts`), y un lookup defensivo `estadoDe()` que tolera cualquier estado desconocido sin romper.
+  El badge gris vacío reveló que la API no manda `estado` en el listado de usuarios (a confirmar con backend); se
+  muestra "Sin estado" como fallback.
+- **Módulo de imágenes en el front** (sin dependencias, Canvas nativo): `lib/imagen.ts` (`procesarImagen(file, tipo)`
+  con presets por tipo — promoción 1200×800 3:2 cover JPEG, logo 512×512 1:1 contain PNG — recorta, reescala y comprime;
+  respeta EXIF) + componente reutilizable `components/EntradaImagen.tsx` (preview + estados + errores), enchufado en la
+  foto de promoción y el logo de comercio. Recorte automático al aspecto; el recuadro arrastrable queda como fase 2.
+  Test `pruebas/imagen.mjs` (8/8). Pendiente aparte: el endpoint de subida de la API todavía falla (infra/backend).
 
 **Decisiones / a confirmar con backend**
 - El Creador recién creado aparece `PENDIENTE`: parece que el backend crea usuarios en ese estado. Confirmar si se

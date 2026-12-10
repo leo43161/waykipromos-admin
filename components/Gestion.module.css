@@ -39,6 +39,14 @@
 .neutro { background: #eef1ee; color: var(--muted); }
 .aviso { background: #fff0dd; color: #ae5313; }
 
+/* Input de imagen (components/EntradaImagen.tsx) */
+.imagen { display: grid; gap: 8px; }
+.imagenEtiqueta { font-weight: 700; font-size: 14px; }
+.imagenEtiqueta small { display: block; font-weight: 400; color: var(--muted); }
+.imagenFila { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.imagenMini { border-radius: 10px; object-fit: cover; border: 1px solid var(--line); }
+.imagenMiniCuad { border-radius: 10px; object-fit: contain; background: var(--paper); border: 1px solid var(--line); }
+
 /* Ficha */
 .ficha { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; } /* minmax: una tabla adentro no ensancha la página */
 .fichaCabecera { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }

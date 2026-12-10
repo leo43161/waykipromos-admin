@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Dialogo from '@/components/Dialogo';
+import EntradaImagen from '@/components/EntradaImagen';
 import { useSesion } from '@/components/Marco';
 import { api, apiLista, ErrorApi, type ComercioApi, type EstadoComercio, type Opcion, type UsuarioApi } from '@/lib/api';
 import { fecha, fechaHora, numero } from '@/lib/formato';
@@ -196,10 +197,7 @@ function Ficha({ id, propio = false }: { id: number; propio?: boolean }) {
           {c.autorizado_el && <div><dt>Activo desde</dt><dd>{fecha(c.autorizado_el)}</dd></div>}
         </dl>
         <div className={s.acciones} style={{ marginTop: 16 }}>
-          <label className="btn secondary">
-            {c.logo_url ? 'Cambiar logo' : 'Subir logo'}
-            <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => logo(e.target.files?.[0] ?? null)} />
-          </label>
+          <EntradaImagen tipo="logo" etiqueta={c.logo_url ? 'Cambiar logo' : 'Subir logo'} onElegir={(f) => { if (f) logo(f); }} />
           {c.logo_url && <button type="button" className="btn ghost" onClick={() => logo(null)}>Sacar logo</button>}
         </div>
         {logoError && <p className={s.errorCampo} role="alert">{logoError}</p>}

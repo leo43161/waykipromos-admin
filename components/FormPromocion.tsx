@@ -7,6 +7,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import EntradaImagen from '@/components/EntradaImagen';
 import { useSesion } from '@/components/Marco';
 import { api, apiLista, ErrorApi, type ComercioApi, type ModalidadApi, type Opcion, type PromocionCuerpo, type PromocionGestionApi } from '@/lib/api';
 import { diaTucuman } from '@/lib/formato';
@@ -179,9 +180,8 @@ export default function FormPromocion({ actual }: { actual?: PromocionGestionApi
                   {opciones?.categorias.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
                 </select>
               </label>
-              <label className="field">{actual?.imagen_url ? 'Cambiar la foto' : 'Foto'} <small>JPG, PNG o WebP, hasta 2 MB</small>
-                <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setFoto(e.target.files?.[0] ?? null)} />
-              </label>
+              <EntradaImagen tipo="promocion" etiqueta="Foto" ayuda="Se recorta a 3:2 y se comprime sola"
+                actualUrl={actual?.imagen_url} onElegir={setFoto} />
             </div>
             {esEnte && (
               <label className={s.check}><input type="checkbox" name="destacada" defaultChecked={actual?.destacada} /> Destacada: aparece primero en la app del turista</label>
