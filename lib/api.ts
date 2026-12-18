@@ -131,6 +131,7 @@ export type EstadoComercio = 'AUTORIZADO' | 'SUSPENDIDO' | 'PENDIENTE' | 'RECHAZ
 export type ComercioApi = {
   id: number;
   nombre: string;
+  cuit: string | null;
   categoria: Opcion;
   direccion: string;
   localidad: Opcion;

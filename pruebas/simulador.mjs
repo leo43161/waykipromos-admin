@@ -91,6 +91,14 @@ chequear('nadie se administra a sí mismo', codigo(await P('PATCH', '/panel/usua
 const miComercio = (await P('PUT', '/panel/comercios/10', { nombre: 'Otro nombre', telefono_contacto: '381 555-1234' }, martin)).cuerpo.data;
 chequear('Mi comercio: el encargado cambia el teléfono pero no el nombre', miComercio.telefono_contacto === '381 555-1234' && miComercio.nombre === 'Patio del Jardín');
 chequear('Mi comercio: el de otro comercio no lo ve', codigo(await P('GET', '/panel/comercios/11', undefined, martin)) === 'NO_ENCONTRADO');
+
+// ---- 6c. Alta de comercio con CUIT (requerido al crear, 11 dígitos; como lo valida la API) ----
+const altaBase = { nombre: 'Café del Cerro', categoria_id: 1, direccion: 'San Martín 100', localidad_id: 76 };
+chequear('alta sin CUIT: VALIDACION_FALLIDA', codigo(await P('POST', '/panel/comercios', altaBase, carla)) === 'VALIDACION_FALLIDA');
+chequear('alta con CUIT de 10 dígitos: VALIDACION_FALLIDA', codigo(await P('POST', '/panel/comercios', { ...altaBase, cuit: '3071234567' }, carla)) === 'VALIDACION_FALLIDA');
+const comercioNuevo = (await P('POST', '/panel/comercios', { ...altaBase, cuit: '30-71234567-8' }, carla)).cuerpo.data;
+chequear('alta con CUIT válido: queda normalizado a 11 dígitos', comercioNuevo?.cuit === '30712345678');
+chequear('editar sin mandar CUIT: lo conserva', (await P('PUT', `/panel/comercios/${comercioNuevo.id}`, { direccion: 'Belgrano 200' }, carla)).cuerpo.data.cuit === '30712345678');
 chequear('Mi cuenta: contraseña actual incorrecta', codigo(await P('PUT', '/panel/password', { actual: 'mal', nueva: 'una-clave-nueva' }, sofia)) === 'PASSWORD_ACTUAL_INCORRECTA');
 chequear('Mi cuenta: la nueva corta no va', codigo(await P('PUT', '/panel/password', { actual: panel.CLAVE_DE_PRUEBA, nueva: 'corta' }, sofia)) === 'VALIDACION_FALLIDA');
 await P('PUT', '/panel/password', { actual: panel.CLAVE_DE_PRUEBA, nueva: 'una-clave-nueva' }, sofia);

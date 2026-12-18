@@ -21,11 +21,11 @@ const K_PANEL = 'wayki-panel-sim';
 /** Canjes de todos los cupones (los del panel y los del turista): { [codigo]: CanjeGuardado }. */
 export const K_CANJES = 'wayki-canjes-sim';
 const ES_TURISTA = /^wayki-sim-\d+$/;
-const VERSION = 4; // subirla cuando cambian los datos de ejemplo: la base guardada se rehace
+const VERSION = 5; // subirla cuando cambian los datos de ejemplo: la base guardada se rehace
 
 // ================================================================== tipos internos
 type ComercioFila = {
-  id: number; nombre: string; categoria_id: number; direccion: string; localidad_id: number;
+  id: number; nombre: string; cuit: string | null; categoria_id: number; direccion: string; localidad_id: number;
   email_contacto: string | null; telefono_contacto: string | null; logo_url: string | null;
   estado: EstadoComercio; motivo_estado: string | null; autorizado_el: string | null; creado_el: string;
 };
@@ -126,7 +126,7 @@ const FOTO = (f: string) => `https://tucumanturismo.gob.ar/waykipromo/fotos/${f}
 function semilla(): Base {
   const creado = '2026-11-01T09:00:00-03:00';
   const comercio = (id: number, nombre: string, categoria_id: number, direccion: string, localidad_id: number, telefono: string | null, estado: EstadoComercio = 'AUTORIZADO', motivo: string | null = null): ComercioFila =>
-    ({ id, nombre, categoria_id, direccion, localidad_id, email_contacto: null, telefono_contacto: telefono, logo_url: null, estado, motivo_estado: motivo, autorizado_el: estado === 'AUTORIZADO' ? creado : null, creado_el: creado });
+    ({ id, nombre, cuit: `30${String(50000000 + id * 1234567).slice(-8)}0`, categoria_id, direccion, localidad_id, email_contacto: null, telefono_contacto: telefono, logo_url: null, estado, motivo_estado: motivo, autorizado_el: estado === 'AUTORIZADO' ? creado : null, creado_el: creado });
   const usuario = (id: number, u: string, nombre: string, rol: Rol, comercio_id: number | null, estado: EstadoUsuario = 'ACTIVO'): UsuarioFila =>
     ({ id, usuario: u, password: CLAVE_DE_PRUEBA, nombre, email: null, telefono: null, rol, estado, comercio_id, ultimo_acceso: null, creado_el: creado });
   // Catálogo: mismos ids, títulos, beneficios y cupos que turista/lib/simulador.ts ("entregados_antes" = los que ya se llevaron).
@@ -502,7 +502,7 @@ function aComercio(c: ComercioFila): ComercioApi {
   const loc = localidad(c.localidad_id);
   const suyos = todosLosCupones().filter((x) => x.promo.comercio_id === c.id);
   return {
-    id: c.id, nombre: c.nombre, categoria: opcion(CATEGORIAS, c.categoria_id)!, direccion: c.direccion,
+    id: c.id, nombre: c.nombre, cuit: c.cuit, categoria: opcion(CATEGORIAS, c.categoria_id)!, direccion: c.direccion,
     localidad: { id: c.localidad_id, nombre: loc?.nombre ?? '' }, circuito: opcion(CIRCUITOS, loc?.circuito_id),
     email_contacto: c.email_contacto, telefono_contacto: c.telefono_contacto, logo_url: c.logo_url,
     estado: c.estado, motivo_estado: c.motivo_estado, autorizado_el: c.autorizado_el, creado_el: c.creado_el,
@@ -1141,12 +1141,15 @@ const RUTAS: [Metodo, RegExp, Manejador][] = [
 
 function datosComercio(b: Record<string, unknown>, actual: ComercioFila | null) {
   const v = (k: string) => String((k in b ? b[k] : (actual as Record<string, unknown> | null)?.[k]) ?? '').trim();
+  const cuit = v('cuit').replace(/[\s-]+/g, '');
   const d = {
-    nombre: v('nombre'), categoria_id: Number(v('categoria_id')), direccion: v('direccion'), localidad_id: Number(v('localidad_id')),
+    nombre: v('nombre'), cuit: cuit || null, categoria_id: Number(v('categoria_id')), direccion: v('direccion'), localidad_id: Number(v('localidad_id')),
     email_contacto: v('email_contacto') || null, telefono_contacto: v('telefono_contacto') || null,
   };
   const err: Record<string, string> = {};
   if (d.nombre.length < 2 || d.nombre.length > 180) err.nombre = 'Entre 2 y 180 caracteres';
+  if (actual === null ? !/^\d{11}$/.test(cuit) : cuit !== '' && !/^\d{11}$/.test(cuit))
+    err.cuit = actual === null ? 'Requerido: 11 dígitos numéricos (ej. 30712345678)' : 'Debe tener 11 dígitos numéricos (ej. 30712345678)';
   if (!opcion(CATEGORIAS, d.categoria_id)) err.categoria_id = 'Requerido';
   if (!d.direccion) err.direccion = 'Requerido';
   if (!localidad(d.localidad_id)) err.localidad_id = 'Requerido';

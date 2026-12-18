@@ -4,6 +4,22 @@ Registro de sesiones de trabajo. Lo más nuevo arriba. Formato: fecha, qué se h
 
 ---
 
+## 2026-12-18 (2) — Campo CUIT en comercios
+
+**Hecho** (el backend ya agregó cuit a la DB y la API —commit `5dca04e`—; acá se adaptó el front)
+- `comercios.cuit VARCHAR(11) NOT NULL` en `db/huakipromo.sql`; `sp_comercios_crear` lo exige, `sp_comercios_obtener`
+  lo devuelve, `sp_comercios_actualizar` **no** lo toca. La API valida requerido=11 dígitos al crear, opcional al editar.
+- `lib/api.ts`: `ComercioApi.cuit: string | null`.
+- `components/Comercios.tsx`: campo **CUIT en el alta** (requerido, 11 dígitos, con ayuda) y CUIT en la ficha (solo lectura).
+- `lib/simulador.ts`: `cuit` en `ComercioFila`, validación igual a la API (crear/editar), seeds con CUIT, `VERSION 4→5`.
+- `pruebas/simulador.mjs`: 4 chequeos (sin CUIT falla, 10 dígitos falla, válido se normaliza, editar lo conserva). 61/61.
+- Contrato alineado: `api-doc/contrato/datos.mjs` (cuit en respuesta y alta) → `node generar.mjs` regeneró HTML + openapi.
+- `npm run build` verde; verificado en Chrome (modal de alta con el campo).
+
+**Decisión**: CUIT solo editable **al crear** (en la ficha va read-only) porque `sp_comercios_actualizar` no tiene `p_cuit`
+y `huakiuser` solo tiene EXECUTE → editar no persistiría en prod. **Pendiente del backend**: sumar `p_cuit` a
+`sp_comercios_actualizar` si se quiere CUIT editable.
+
 ## 2026-12-18 — UX del panel: accesos rápidos, íconos y carga más guiada
 
 **Hecho** (pensado para quien no está acostumbrado a la compu; dentro del sistema de diseño, sin libs)

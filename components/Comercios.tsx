@@ -191,6 +191,7 @@ function Ficha({ id, propio = false }: { id: number; propio?: boolean }) {
       <section className="panel" aria-labelledby="datos-titulo">
         <h2 id="datos-titulo" className={s.titulito}>Datos del comercio</h2>
         <dl className={s.datos}>
+          <div><dt>CUIT</dt><dd>{c.cuit ?? 'Sin cargar'}</dd></div>
           <div><dt>Dirección</dt><dd>{c.direccion}</dd></div>
           <div><dt>Localidad</dt><dd>{c.localidad.nombre}{c.circuito && ` (${c.circuito.nombre})`}</dd></div>
           <div><dt>Correo</dt><dd>{c.email_contacto ?? 'Sin cargar'}</dd></div>
@@ -278,6 +279,11 @@ function FormComercio({ cat, actual, propio = false, onListo, onCancelar }: {
           <label className="field">Nombre del comercio
             <input name="nombre" defaultValue={actual?.nombre} required maxLength={180} aria-invalid={!!campos.nombre} />{err('nombre')}
           </label>
+          {!actual && (
+            <label className="field">CUIT <small>11 dígitos, sin guiones ni espacios</small>
+              <input name="cuit" inputMode="numeric" required maxLength={13} placeholder="30712345678" aria-invalid={!!campos.cuit} />{err('cuit')}
+            </label>
+          )}
           <div className={s.dosCol}>
             <label className="field">Categoría
               <select name="categoria_id" defaultValue={actual?.categoria.id ?? ''} required aria-invalid={!!campos.categoria_id}>
