@@ -50,7 +50,9 @@ function Lista() {
   const [estado, setEstado] = useState('');
   const [categoria, setCategoria] = useState('');
   const [pagina, setPagina] = useState(1);
-  const [alta, setAlta] = useState(false);
+  // ?nuevo (desde los accesos rápidos del inicio) abre directo el alta.
+  const sp = useSearchParams();
+  const [alta, setAlta] = useState(() => sp.get('nuevo') !== null);
 
   useEffect(() => { // busca 300 ms después de dejar de escribir
     const t = setTimeout(() => { setQ(texto.trim()); setPagina(1); }, 300);
@@ -270,6 +272,7 @@ function FormComercio({ cat, actual, propio = false, onListo, onCancelar }: {
   if (!cat && !propio) return <p className={s.contador}>Cargando…</p>; // los <select> necesitan sus opciones para el valor inicial
   return (
     <form className={s.form} onSubmit={enviar} noValidate>
+      {!actual && !propio && <p className="small-note">Completá estos datos. El logo y el equipo los podés sumar después, desde la ficha del comercio.</p>}
       {!propio && (
         <>
           <label className="field">Nombre del comercio

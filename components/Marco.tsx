@@ -8,6 +8,7 @@ import { createContext, use, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import Brand from '@/components/Brand';
+import Ico from '@/components/Ico';
 import { ROLES, SECCIONES } from '@/lib/roles';
 import { getSesion, irAlLogin, salir, validarSesion, type SesionStaff } from '@/lib/sesion';
 import s from './Marco.module.css';
@@ -75,7 +76,10 @@ export default function Marco({ children }: { children: React.ReactNode }) {
         {menu.length > 1 && (
           <nav ref={menuRef} className={s.menu} aria-label="Secciones del panel">
             {menu.map((x) => (
-              <Link key={x.ruta} href={x.ruta} aria-current={x === seccion ? 'page' : undefined}>{x.nombrePara?.[sesion.rol] ?? x.nombre}</Link>
+              <Link key={x.ruta} href={x.ruta} aria-current={x === seccion ? 'page' : undefined}>
+                <Ico name={x.icono} size={20} className={s.icono} />
+                {x.nombrePara?.[sesion.rol] ?? x.nombre}
+              </Link>
             ))}
           </nav>
         )}

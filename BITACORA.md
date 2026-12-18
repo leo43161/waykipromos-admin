@@ -4,6 +4,27 @@ Registro de sesiones de trabajo. Lo más nuevo arriba. Formato: fecha, qué se h
 
 ---
 
+## 2026-12-18 — UX del panel: accesos rápidos, íconos y carga más guiada
+
+**Hecho** (pensado para quien no está acostumbrado a la compu; dentro del sistema de diseño, sin libs)
+- **Íconos en el menú**: nuevo `components/Ico.tsx` (SVG inline, sin dependencias, heredan color, trazo 1.8). `lib/roles.ts`
+  suma `icono` por sección y `Marco.tsx`/`Marco.module.css` los dibujan al lado de cada nombre (menú lateral y franja móvil).
+- **Accesos rápidos en el inicio** (`Panel.tsx` + `Panel.module.css`): fila "¿Qué querés hacer?" con botones grandes
+  ícono + título + nota. Ente/superadmin: Cargar un comercio ★, Cargar una promoción ★ (resaltados en naranja/ticket),
+  Ver comercios, Ver promociones. Encargado: Cargar una promoción ★, Mis promociones, Mi equipo. Empleado: sin tiles
+  (le queda el botón "Canjear un cupón"). Lista por rol en `accesosDe()`.
+- **"Cargar un comercio" abre el modal directo**: `/comercios/?nuevo` → `Comercios.tsx` inicializa el alta desde el query.
+- **Carga de promoción como pasos 1-2-3**: `FormPromocion.tsx` usa `.paso` (nuevo en `Gestion.module.css`): número en
+  círculo verde + título en las 3 secciones (El beneficio · Cuándo y cuántos · Cómo se muestra).
+- **Modal de alta de comercio**: línea de ayuda arriba ("Completá estos datos. El logo y el equipo los sumás después…").
+- `npm run build` verde (14/14 estáticas); `node pruebas/simulador.mjs` 57/57. Verificado en Chrome como Creador (Ente):
+  menú con íconos, tiles, modal de comercio con `?nuevo`, y el paso "1 El beneficio" del form de promoción.
+
+**Pendiente**
+- Deploy: push a `main` de `waykipromos-admin` dispara el build + FTP a producción (lo decide el usuario).
+- Cola §6 (legal/cupón-contrato) sigue pendiente: aprobación del Ente (BORRADOR→PENDIENTE→PUBLICADA), tope 2 vigentes,
+  "solicitar edición", check de T&C del turista. Detalle en `../../PENDIENTES.md` §6 y memoria `legal-cupon-contrato`.
+
 ## 2026-12-10 — Encendido de la API real en producción y fix de Usuarios
 
 **Hecho**

@@ -18,9 +18,10 @@
 .quien small { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .menu { display: flex; gap: 4px; overflow-x: auto; padding: 8px 16px; border-bottom: 1px solid var(--line); background: var(--white); scrollbar-width: none; }
-.menu a { flex-shrink: 0; padding: 10px 14px; border-radius: 10px; font-size: 14px; font-weight: 700; color: var(--muted); }
+.menu a { display: inline-flex; align-items: center; gap: 9px; flex-shrink: 0; padding: 10px 14px; border-radius: 10px; font-size: 14px; font-weight: 700; color: var(--muted); }
 .menu a:hover { color: var(--ink); background: var(--paper); }
 .menu a[aria-current='page'] { color: var(--white); background: var(--green); }
+.icono { flex-shrink: 0; }
 
 .contenido { min-width: 0; }
 

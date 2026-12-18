@@ -7,8 +7,9 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Barras from '@/components/Barras';
 import GraficoDiario from '@/components/GraficoDiario';
+import Ico, { type IcoName } from '@/components/Ico';
 import { useSesion } from '@/components/Marco';
-import { api, ErrorApi, type ResumenApi } from '@/lib/api';
+import { api, ErrorApi, type ResumenApi, type Rol } from '@/lib/api';
 import { asset } from '@/lib/asset';
 import { diaTucuman, fechaHora, hora, numero, porcentaje } from '@/lib/formato';
 import { CANJEAN, ROLES } from '@/lib/roles';
@@ -18,10 +19,45 @@ import s from './Panel.module.css';
 const PERIODOS = [7, 30, 90];
 type Resumen = Exclude<ResumenApi, { rol: 'empleado' }>;
 
+// Accesos rápidos del inicio: lo que más se usa, con botones grandes para quien no está acostumbrado a la compu.
+// Los "fuerte" son las acciones de cargar (crean algo); los otros llevan a buscar/administrar lo que ya existe.
+type Acceso = { href: string; icono: IcoName; titulo: string; nota: string; fuerte?: boolean };
+function accesosDe(rol: Rol): Acceso[] {
+  if (rol === 'admin_ente' || rol === 'superadmin') return [
+    { href: '/comercios/?nuevo', icono: 'comercios', titulo: 'Cargar un comercio', nota: 'Sumá un comercio adherido', fuerte: true },
+    { href: '/promociones/?nueva', icono: 'promociones', titulo: 'Cargar una promoción', nota: 'Un beneficio nuevo con cupones', fuerte: true },
+    { href: '/comercios/', icono: 'flecha', titulo: 'Ver comercios', nota: 'Buscar, editar y suspender' },
+    { href: '/promociones/', icono: 'flecha', titulo: 'Ver promociones', nota: 'Revisar y pausar beneficios' },
+  ];
+  if (rol === 'encargado') return [
+    { href: '/promociones/?nueva', icono: 'promociones', titulo: 'Cargar una promoción', nota: 'Un beneficio nuevo con cupones', fuerte: true },
+    { href: '/promociones/', icono: 'flecha', titulo: 'Mis promociones', nota: 'Revisar y pausar las tuyas' },
+    { href: '/usuarios/', icono: 'usuarios', titulo: 'Mi equipo', nota: 'Dar acceso a tus empleados' },
+  ];
+  return [];
+}
+
+function AccesosRapidos({ accesos }: { accesos: Acceso[] }) {
+  return (
+    <section aria-labelledby="accesos-titulo">
+      <h2 id="accesos-titulo" className={s.accesosTitulo}>¿Qué querés hacer?</h2>
+      <div className={s.accesos}>
+        {accesos.map((a) => (
+          <Link key={a.href} href={a.href} className={`${s.acceso} ${a.fuerte ? s.accesoFuerte : ''}`}>
+            <span className={s.accesoIcono}><Ico name={a.icono} size={28} /></span>
+            <span className={s.accesoTexto}><strong>{a.titulo}</strong><small>{a.nota}</small></span>
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export default function Panel() {
   const sesion = useSesion();
   const rol = ROLES[sesion.rol];
   const esEnte = sesion.rol === 'admin_ente' || sesion.rol === 'superadmin';
+  const accesos = accesosDe(sesion.rol);
   const [dias, setDias] = useState(30);
   const [datos, setDatos] = useState<ResumenApi | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -47,6 +83,8 @@ export default function Panel() {
       </section>
 
       {CANJEAN.includes(sesion.rol) && (!sesion.comercioEstado || sesion.comercioEstado === 'AUTORIZADO') && <Link href="/canjear/" className={`btn accent ${s.canjear}`}>Canjear un cupón</Link>}
+
+      {accesos.length > 0 && <AccesosRapidos accesos={accesos} />}
 
       {error && <p className="form-error" role="alert">{error}</p>}
       {datos?.rol === 'empleado' && <CanjesDeHoy datos={datos} />}

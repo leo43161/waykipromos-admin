@@ -67,6 +67,9 @@
 .cifras small { font-size: 13px; font-weight: 600; color: var(--muted); }
 .cifras strong { font-size: 26px; line-height: 1.1; }
 .titulito { margin-bottom: 12px; font-size: 16px; }
+/* Paso numerado (formularios de carga largos): guía 1-2-3 para quien no está acostumbrado a la compu. */
+.paso { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; font-size: 19px; }
+.paso > span { display: grid; place-items: center; flex-shrink: 0; width: 32px; height: 32px; border-radius: 50%; background: var(--green); color: var(--white); font-size: 15px; font-weight: 800; }
 
 /* Diálogo y formularios */
 .dialogo { width: min(560px, calc(100vw - 24px)); max-height: calc(100vh - 24px); padding: 0; border: 0; border-radius: 20px; box-shadow: var(--shadow); color: var(--ink); }

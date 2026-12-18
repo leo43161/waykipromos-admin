@@ -98,7 +98,7 @@ export default function FormPromocion({ actual }: { actual?: PromocionGestionApi
 
       <form className={`${s.form} ${s.formAncho}`} onSubmit={enviar} noValidate>
         <section className="panel">
-          <h2 className={s.titulito}>El beneficio</h2>
+          <h2 className={s.paso}><span>1</span>El beneficio</h2>
           <div className={s.form}>
             {esEnte && !actual && (
               <label className="field">Comercio
@@ -134,7 +134,7 @@ export default function FormPromocion({ actual }: { actual?: PromocionGestionApi
         </section>
 
         <section className="panel">
-          <h2 className={s.titulito}>Cuándo y cuántos</h2>
+          <h2 className={s.paso}><span>2</span>Cuándo y cuántos</h2>
           <div className={s.form}>
             <div className={s.tresCol}>
               <label className="field">Desde
@@ -171,7 +171,7 @@ export default function FormPromocion({ actual }: { actual?: PromocionGestionApi
         </section>
 
         <section className="panel">
-          <h2 className={s.titulito}>Cómo se muestra</h2>
+          <h2 className={s.paso}><span>3</span>Cómo se muestra</h2>
           <div className={s.form}>
             <div className={s.dosCol}>
               <label className="field">Categoría <small>Por defecto, la del comercio</small>
